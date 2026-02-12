@@ -1,0 +1,50 @@
+<!--
+  templateType: page
+  label: Brand Color Page
+  isAvailableForNewContent: true
+-->
+{% extends "./layouts/base.html" %} {% block body %} {% dnd_area "dnd_area"
+label="Main Content" %} {% dnd_section vertical_alignment="MIDDLE" padding={
+"top": "80px", "bottom": "80px", "left": "40px", "right": "40px" } %} {%
+dnd_column width=12 %} {% dnd_row %} {% dnd_module path="@hubspot/rich_text"
+width=12 %} {% module_attribute "html" %}
+<div style="text-align: center; max-width: 800px; margin: 0 auto">
+  <!-- Add .hex to access the color value -->
+  <h1
+    style="font-size: 48px; margin-bottom: 20px; color: {{ brand_settings.primaryColor.hex|default('#FF463A') }}"
+  >
+    Brand Color Page
+  </h1>
+  <p
+    style="font-size: 20px; margin-bottom: 30px; color: {{ brand_settings.textColor.hex|default('#333333') }}"
+  >
+    This page uses only HubSpot brand settings for colors.
+  </p>
+  <p
+    style="margin-bottom: 40px; color: {{ brand_settings.textColor.hex|default('#333333') }}"
+  >
+    <!-- Add .hex here too -->
+    Primary color:
+    <strong>{{ brand_settings.primaryColor.hex|default('#FF463A') }}</strong
+    ><br />
+    Secondary color:
+    <strong>{{ brand_settings.secondaryColor.hex|default('#9E4540') }}</strong>
+  </p>
+  <a
+    href="#"
+    style="
+                    display: inline-block;
+                    background-color: {{ brand_settings.primaryColor.hex|default('#FF463A') }};
+                    color: white;
+                    padding: 15px 40px;
+                    border-radius: 6px;
+                    text-decoration: none;
+                    font-weight: 600;
+                    font-size: 18px;
+                  "
+  >
+    Brand Button
+  </a>
+</div>
+{% end_module_attribute %} {% end_dnd_module %} {% end_dnd_row %} {%
+end_dnd_column %} {% end_dnd_section %} {% end_dnd_area %} {% endblock body %}

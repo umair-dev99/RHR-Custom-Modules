@@ -1,0 +1,132 @@
+[
+  {
+    "name": "logo_image",
+    "label": "Footer Logo",
+    "type": "image",
+    "default": { "src": "", "alt": "" },
+    "help_text": "Upload footer logo. If empty, brand name text will be used."
+  },
+  {
+    "name": "brand_name",
+    "label": "Brand Name (Logo Fallback)",
+    "type": "text",
+    "default": "RHR",
+    "help_text": "Text displayed if no logo is uploaded"
+  },
+  {
+    "name": "primary_menu_id",
+    "label": "Primary Navigation Menu",
+    "type": "menu",
+    "default": "Footer Links",
+    "help_text": "Select menu for main footer navigation links"
+  },
+  {
+    "name": "legal_menu_id",
+    "label": "Legal Links Menu",
+    "type": "menu",
+    "default": "footer-legal",
+    "help_text": "Select menu for legal links (Terms, Privacy, etc.)"
+  },
+  {
+    "name": "newsletter_heading",
+    "label": "Newsletter Heading",
+    "type": "text",
+    "default": "Subscribe to our newsletter lorem",
+    "help_text": "Heading text above newsletter form"
+  },
+  {
+    "name": "newsletter_form",
+    "label": "Newsletter Form",
+    "type": "form",
+    "default": "bf164b16-2637-4a41-b3e8-43a37348004e",
+    "help_text": "Select the HubSpot form for newsletter subscription"
+  },
+  {
+    "name": "email_placeholder",
+    "label": "Email Placeholder Text",
+    "type": "text",
+    "default": "Email address",
+    "help_text": "Placeholder text for email input field"
+  },
+  {
+    "name": "success_message",
+    "label": "Success Message",
+    "type": "text",
+    "default": "Thank you for subscribing!",
+    "help_text": "Message shown after successful form submission"
+  },
+  {
+    "name": "social_heading",
+    "label": "Social Links Heading",
+    "type": "text",
+    "default": "Follow us",
+    "help_text": "Text before social media icons"
+  },
+  {
+    "name": "social_links",
+    "label": "Social Links",
+    "type": "group",
+    "occurrence": { "min": 0, "max": 6, "default": 1 },
+    "children": [
+      {
+        "name": "platform",
+        "label": "Platform",
+        "type": "choice",
+        "choices": [
+          ["LinkedIn", "LinkedIn"],
+          ["Twitter", "Twitter"],
+          ["Facebook", "Facebook"],
+          ["Instagram", "Instagram"],
+          ["YouTube", "YouTube"]
+        ],
+        "default": "LinkedIn"
+      },
+      { 
+        "name": "social_url", 
+        "label": "URL", 
+        "type": "text", 
+        "default": "" 
+      },
+      { 
+        "name": "open_in_new_tab", 
+        "label": "Open in new tab?", 
+        "type": "boolean", 
+        "default": true 
+      }
+    ]
+  },
+  {
+    "name": "service_marks",
+    "label": "Service Marks / Disclaimer",
+    "type": "richtext",
+    "default": "<p>RHR, RHR International, The Winning Formula, Executive Bench, Readiness for Scale, Scaling for Growth, and Founder's Journey are service marks owned and/or registered by RHR International LLP.</p><p>All logos and client trademarks are the property of their respective trademark owners.</p>"
+  },
+  {
+    "name": "copyright_text",
+    "label": "Copyright Text",
+    "type": "text",
+    "default": "RHR International LLP",
+    "help_text": "Company name for copyright notice"
+  },
+  {
+    "name": "background_color",
+    "label": "Background Color",
+    "type": "color",
+    "default": { "color": "#392F2E", "opacity": 100 },
+    "help_text": "Footer background color"
+  },
+  {
+    "name": "text_color",
+    "label": "Text Color",
+    "type": "color",
+    "default": { "color": "#E4E4E4", "opacity": 100 },
+    "help_text": "Default text color for footer"
+  },
+  {
+    "name": "primary_color",
+    "label": "Primary Color (Accent)",
+    "type": "color",
+    "default": { "color": "#FF463A", "opacity": 100 },
+    "help_text": "Used for form button and hover effects"
+  }
+]

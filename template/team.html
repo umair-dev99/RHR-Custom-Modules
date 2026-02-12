@@ -1,0 +1,146 @@
+<!--
+  templateType: page
+  label: Dynamic Team Detail Page
+  isAvailableForNewContent: true
+-->
+<!DOCTYPE html>
+<html lang="{{ html_lang }}" {{ html_lang_dir }}>
+<head>
+  <meta charset="utf-8">
+  <title>{{ content.html_title }}</title>
+  {% if brand_settings.favicon.src %}<link rel="shortcut icon" href="{{ brand_settings.favicon.src }}" />{% endif %}
+  <meta name="description" content="{{ content.meta_description }}">
+  {{ standard_header_includes }}
+  <style>
+    /* Basic styles for the detail page - you can customize these */
+    .team-member-detail {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    .detail-header {
+        display: flex;
+        gap: 30px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+    }
+    .detail-image {
+        flex-shrink: 0;
+    }
+    .detail-image img {
+        width: 200px;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 5px solid #f1f5f9;
+    }
+    .detail-info h1 {
+        margin: 0 0 10px 0;
+        color: #1a1a1a;
+    }
+    .detail-info .job-title {
+        font-size: 1.3em;
+        color: #4a6fa5;
+        margin-bottom: 15px;
+    }
+    .detail-meta {
+        color: #64748b;
+        margin-bottom: 25px;
+    }
+    .detail-bio {
+        line-height: 1.7;
+        color: #334155;
+        font-size: 16px;
+    }
+    .detail-actions {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+    .btn-back {
+        display: inline-block;
+        padding: 10px 20px;
+        background: #3b82f6;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 500;
+    }
+    .btn-back:hover {
+        background: #2563eb;
+    }
+    @media (max-width: 768px) {
+        .detail-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        .detail-image img {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div class="body-wrapper {{ builtin_body_classes }}">
+
+    {# --- CORE LOGIC: Dynamic Page Router --- #}
+    {% if dynamic_page_hubdb_row %}
+    {# 🎯 DETAIL PAGE: Shows when viewing /team/john-doe #}
+      {% set member = dynamic_page_hubdb_row %}
+      <div class="team-member-detail">
+        <div class="detail-header">
+          {% if member.profile and member.profile.url %}
+          <div class="detail-image">
+            <img src="{{ member.profile.url }}" alt="{{ member.name }}" loading="lazy">
+          </div>
+          {% endif %}
+          <div class="detail-info">
+            <h1>{{ member.name }}</h1>
+            {% if member.job_title %}
+            <div class="job-title">{{ member.job_title }}</div>
+            {% endif %}
+            <div class="detail-meta">
+              {% if member.email %}
+              <div><strong>Email:</strong> {{ member.email }}</div>
+              {% endif %}
+              {% if member.contact %}
+              <div><strong>Phone:</strong> {{ member.contact }}</div>
+              {% endif %}
+              {% if member.location and member.location.address %}
+              <div><strong>Location:</strong> {{ member.location.address }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% if member.bio %}
+        <div class="detail-bio">
+          {# Use the 'richtext' filter if bio is a rich text field #}
+          {{ member.bio|richtext }}
+        </div>
+        {% endif %}
+
+        <div class="detail-actions">
+          {# 'request.path' gives us the base path (e.g., /team) #}
+          <a href="/universal" class="btn-back">← Back to Team</a>
+        </div>
+      </div>
+
+    {% elif dynamic_page_hubdb_table_id %}
+    {# 📄 LISTING PAGE: Shows when viewing /team (the main list) #}
+      <div style="padding: 20px; text-align: center; color: #666;">
+        <p><strong>This is the listing page container.</strong></p>
+        <p>Your module with all the team cards should be placed here by a content editor.</p>
+        <p>The dynamic detail pages (e.g., <code>/team/jane-doe</code>) will use the detail view above.</p>
+      </div>
+    {% endif %}
+
+  </div>
+  {{ standard_footer_includes }}
+</body>
+</html>

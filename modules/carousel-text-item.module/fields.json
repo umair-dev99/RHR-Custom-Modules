@@ -1,0 +1,28 @@
+[
+  {
+    "type": "group",
+    "name": "columns_group",
+    "label": "Dynamic Columns",
+    "tab": "CONTENT",
+    "expanded": true,
+    "occurrence": {
+      "min": 1,
+      "max": 20,
+      "default": 1
+    },
+    "children": [
+      {
+        "name": "column_number",
+        "label": "Column Number",
+        "type": "text",
+        "default": "01"
+      },
+      {
+        "name": "column_text",
+        "label": "Column Text",
+        "type": "text",
+        "default": "Carousel Item - lorem ipsum delor sit amet delor"
+      }
+    ]
+  }
+]

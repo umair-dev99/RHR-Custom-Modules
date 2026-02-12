@@ -1,0 +1,24 @@
+[
+  {
+    "name": "button_text",
+    "label": "Button Text",
+    "type": "text",
+    "default": "Learn more"
+  },
+  {
+    "name": "button_color",
+    "label": "Button Color",
+    "type": "color",
+    "default": { "color": "#FF463A", "opacity": 100 }
+  },
+  {
+    "name": "link",
+    "label": "Link",
+    "type": "link",
+    "default": {
+      "url": { "href": "", "type": "EXTERNAL" },
+      "open_in_new_tab": false,
+      "no_follow": false
+    }
+  }
+]

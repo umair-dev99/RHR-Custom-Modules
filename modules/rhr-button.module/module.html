@@ -1,0 +1,101 @@
+<!--
+  templateType: module
+  label: RHR Button (Circle + Text)
+  isAvailableForNewContent: true
+-->
+{% set btn_text = module.button_text|trim|default('Donec at eros') %}
+  {% set href = module.link.url.href|default('#') if module.link and module.link.url else '#' %}
+  
+  <a href="{{ href }}"
+     class="rhr-button-container inline-flex flex-row items-center justify-start gap-3 p-0 no-underline transition-all duration-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+     style="width: 164px; height: 48px;"
+     {% if module.link and module.link.open_in_new_tab %}target="_blank" rel="noopener noreferrer{% if module.link.no_follow %} nofollow{% endif %}"{% elif module.link and module.link.no_follow %}rel="nofollow"{% endif %}
+  >
+    <!-- Circle Icon Container (rotated 180°) -->
+    <div class="rhr-circle-container flex items-center justify-center flex-shrink-0 rounded-full" style="width: 48px; height: 48px; background-color: #FF463A; transform: rotate(180deg);">
+      <!-- Arrow pointing left (also rotated) -->
+      <svg class="w-2 h-3.5" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform: rotate(360deg);">
+        <path d="M7 1L1 7L7 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    
+    <!-- Button Text -->
+    <span class="rhr-button-text text-white font-medium text-center"
+          style="width: 104px; height: 16px; font-size: 16px; line-height: 100%; letter-spacing: -0.18px;">
+      {{ btn_text }}
+    </span>
+  </a>
+  
+  {% require_css %}
+  <style>
+    /* Required custom styles */
+    .rhr-button-container {
+      box-sizing: border-box;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      padding: 0 !important;
+      gap: 12px !important;
+      flex: none !important;
+    }
+    
+    .rhr-circle-container {
+      flex: none !important;
+      order: 0 !important;
+      align-self: stretch !important;
+      display: flex !important;
+      flex-direction: row !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 0 3px 0 0 !important;
+      gap: 10px !important;
+    }
+    
+    .rhr-button-text {
+      font-family: 'Untitled Sans', sans-serif;
+      font-style: normal !important;
+      font-weight: 500 !important;
+      flex: none !important;
+      order: 1 !important;
+    }
+    
+    /* Exact dimensions from your design */
+    .rhr-button-container {
+      width: 164px !important;
+      height: 48px !important;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 767px) {
+      .rhr-button-container {
+        width: 100% !important;
+        max-width: 164px;
+        height: auto !important;
+        min-height: 48px;
+      }
+      
+      .rhr-circle-container {
+        width: 40px !important;
+        height: 40px !important;
+      }
+      
+      .rhr-button-text {
+        font-size: 14px !important;
+        width: auto !important;
+        height: auto !important;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .rhr-button-container {
+        max-width: 140px;
+        min-height: 44px;
+      }
+      
+      .rhr-circle-container {
+        width: 36px !important;
+        height: 36px !important;
+      }
+    }
+  </style>
+  {% end_require_css %}

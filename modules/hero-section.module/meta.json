@@ -1,0 +1,8 @@
+{
+    "label": "RHR Hero Section",
+    "is_available_for_new_content": true,
+    "global": false,
+    "content_types": ["SITE_PAGE", "LANDING_PAGE"],
+    "categories": ["media", "body_content"],
+    "icon": "https://cdn2.hubspotqa.net/hubfs/5284529/interface-essentials/hero.svg"
+}

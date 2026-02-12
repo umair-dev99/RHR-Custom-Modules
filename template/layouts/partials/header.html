@@ -1,0 +1,268 @@
+<!--
+  templateType: global_partial
+  label: Global Header
+  isAvailableForNewContent: false
+-->
+
+{% set main_menu = menu("main_menu") %}
+
+<header
+  id="mainHeader"
+  class="fixed top-0 left-0 w-full z-50 h-[68px] transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] header-visible bg-brand-primary"
+>
+  <div class="container h-full relative flex items-center">
+    <!-- Logo -->
+    <div class="absolute left-5 top-1/2 -translate-y-1/2 h-8 flex items-center">
+      <a href="/" aria-label="Home">
+        {% module "site_logo" path="@hubspot/logo" %}
+      </a>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav
+      class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:block"
+      role="navigation"
+      aria-label="Main navigation"
+    >
+      {% if main_menu %}
+      <ul class="flex items-center gap-3 h-6">
+        {% for item in main_menu.children %}
+        <li class="relative group">
+          {% if item.children %}
+          <a
+            href="{{ item.url }}"
+            class="inline-flex items-center gap-1 px-2 text-sm font-medium tracking-wide text-white transition-colors hover:opacity-80 brand-body"
+            {% if item.linkTarget == '_blank' %}{% endif %}
+          >
+            {{ item.label }}
+            <svg
+              class="w-3 h-2 transition-transform group-hover:rotate-180"
+              viewBox="0 0 12 8"
+              fill="none"
+            >
+              <path
+                d="M6 7.4L0 1.4L1.4 0L6 4.6L10.6 0L12 1.4L6 7.4Z"
+                fill="currentColor"
+              />
+            </svg>
+          </a>
+
+          <!-- Dropdown -->
+          <div
+            class="absolute left-0 top-full mt-2 opacity-0 invisible translate-y-[-5px] transition-all duration-200 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0"
+          >
+            <ul
+              class="dropdown-panel p-3 min-w-[220px] rounded-lg shadow-lg"
+            >
+              {% for child in item.children %}
+              <li>
+                <a
+                  href="{{ child.url }}"
+                  class="dropdown-link block px-4 py-2.5 rounded-lg transition-colors font-medium hover:bg-gray-50"
+                  {% if child.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+                >
+                  {{ child.label }}
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          {% else %}
+          <a
+            href="{{ item.url }}"
+            class="inline-flex items-center px-2 text-sm font-medium tracking-wide text-white transition-colors hover:opacity-80 brand-body"
+            {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+          >
+            {{ item.label }}
+          </a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <!-- Fallback if Main Menu doesn't exist -->
+      {% set default_menu = menu("default") %} {% if default_menu.children %}
+      <ul class="flex items-center gap-3 h-6">
+        {% for item in default_menu.children %}
+        <li>
+          <a
+            href="{{ item.url }}"
+            class="inline-flex items-center px-2 text-sm font-medium tracking-wide text-white transition-colors hover:opacity-80 brand-body"
+          >
+            {{ item.label }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %} {% endif %}
+    </nav>
+
+    <!-- Right Actions -->
+    <div
+      class="absolute right-5 top-1/2 -translate-y-1/2 flex items-center gap-4"
+    >
+      <!-- Search -->
+      <form action="/search" method="GET" role="search">
+        <button
+          type="submit"
+          class="w-4 h-4 flex items-center justify-center hover:opacity-80 transition-opacity text-white"
+          aria-label="Search"
+        >
+          <svg width="16" height="16" fill="none">
+            <path
+              d="M14 14L10 10M11.33 6.66C11.33 9.24 9.24 11.33 6.66 11.33
+                 4.08 11.33 2 9.24 2 6.66 2 4.08 4.08 2 6.66 2
+                 9.24 2 11.33 4.08 11.33 6.66Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Language Switcher with Country Flags -->
+      <div class="border-l border-white/20 pl-3 h-4 flex items-center">
+        <div class="language-switcher-custom">
+          {% module "language_switcher" 
+            path="@hubspot/language_switcher",
+            label="Language switcher",
+            display_mode="localized",
+            extra_classes="custom-language-switcher"
+          %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Toggle -->
+    <button
+      class="md:hidden absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-1"
+      aria-label="Toggle mobile menu"
+      onclick="toggleMobileMenu()"
+    >
+      <span class="block w-6 h-0.5 bg-white transition-transform"></span>
+      <span class="block w-6 h-0.5 bg-white transition-transform"></span>
+      <span class="block w-6 h-0.5 bg-white transition-transform"></span>
+    </button>
+  </div>
+
+  <!-- Mobile Navigation -->
+  <nav
+    id="mobileNav"
+    class="hidden fixed top-[68px] left-0 w-full h-[calc(100vh-68px)] bg-brand-secondary z-40 overflow-y-auto p-5"
+    aria-label="Mobile navigation"
+  >
+    {% if main_menu %}
+    <ul>
+      {% for item in main_menu.children %}
+      <li class="border-b border-white/20">
+        <a
+          href="{{ item.url }}"
+          class="flex justify-between items-center py-4 text-base font-medium tracking-wide text-white brand-body"
+          {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+          {% if item.children %}onclick="toggleMobileSubmenu(this.parentNode)"{% endif %}
+        >
+          {{ item.label }} {% if item.children %}
+          <svg
+            class="w-3 h-2 transition-transform mobile-arrow"
+            viewBox="0 0 12 7.4"
+          >
+            <path
+              d="M1 1L6 6.4L11 1"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+          {% endif %}
+        </a>
+
+        {% if item.children %}
+        <div class="mobile-submenu hidden pl-4 pb-4">
+          {% for child in item.children %}
+          <a
+            href="{{ child.url }}"
+            class="dropdown-link block py-2.5 text-white/80 hover:text-white transition-colors brand-body"
+            {% if child.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+          >
+            {{ child.label }}
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <!-- Fallback if Main Menu doesn't exist -->
+    {% set default_menu = menu("default") %} {% if default_menu.children %}
+    <ul>
+      {% for item in default_menu.children %}
+      <li class="border-b border-white/20">
+        <a
+          href="{{ item.url }}"
+          class="block py-4 text-base font-medium tracking-wide text-white brand-body"
+        >
+          {{ item.label }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %} {% endif %}
+  </nav>
+</header>
+
+{% require_js %}
+<script>
+  // JavaScript remains the same
+  let lastScrollTop = 0;
+  const header = document.getElementById("mainHeader");
+
+  window.addEventListener("scroll", () => {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+    header.classList.toggle("scrolled", scrollTop > 10);
+
+    if (scrollTop > lastScrollTop && scrollTop > 100) {
+      header.classList.remove("header-visible");
+      header.classList.add("header-hidden");
+    } else {
+      header.classList.remove("header-hidden");
+      header.classList.add("header-visible");
+    }
+
+    lastScrollTop = scrollTop;
+  });
+
+  function toggleMobileMenu() {
+    const nav = document.getElementById("mobileNav");
+    const toggleBtn = document.querySelector(
+      'button[aria-label="Toggle mobile menu"]',
+    );
+    const spans = toggleBtn.querySelectorAll("span");
+
+    nav.classList.toggle("hidden");
+    document.body.style.overflow = nav.classList.contains("hidden")
+      ? ""
+      : "hidden";
+
+    // Hamburger to X animation
+    if (!nav.classList.contains("hidden")) {
+      spans[0].style.transform = "rotate(45deg) translate(6px, 6px)";
+      spans[1].style.opacity = "0";
+      spans[2].style.transform = "rotate(-45deg) translate(6px, -6px)";
+    } else {
+      spans[0].style.transform = "";
+      spans[1].style.opacity = "";
+      spans[2].style.transform = "";
+    }
+  }
+
+  function toggleMobileSubmenu(item) {
+    const submenu = item.querySelector(".mobile-submenu");
+    const arrow = item.querySelector(".mobile-arrow");
+    submenu.classList.toggle("hidden");
+    arrow.classList.toggle("rotate-180");
+  }
+</script>
+{% end_require_js %}

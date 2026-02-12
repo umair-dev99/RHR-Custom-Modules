@@ -1,0 +1,145 @@
+<!--
+  templateType: page
+  label: Brand Font Test Page (Fixed)
+  isAvailableForNewContent: true
+-->
+{% extends "./layouts/base.html" %}
+
+{% block body %}
+{% dnd_area "dnd_area" label="Main Content" %}
+  {% dnd_section
+    vertical_alignment="MIDDLE"
+    padding={"top":"80px","bottom":"80px","left":"40px","right":"40px"}
+  %}
+    {% dnd_column width=12 %}
+      {% dnd_row %}
+        {% dnd_module path="@hubspot/rich_text" width=12 %}
+          {% module_attribute "html" %}
+
+          {# ================= FONT LOADING ================= #}
+
+          {% if brand_settings.primaryFont %}
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link
+            href="https://fonts.googleapis.com/css2?family={{ brand_settings.primaryFont.font|replace(' ', '+') }}:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+          >
+          {% endif %}
+
+          {% if brand_settings.bodyFont %}
+          <link
+            href="https://fonts.googleapis.com/css2?family={{ brand_settings.bodyFont.font|replace(' ', '+') }}:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+          >
+          {% endif %}
+
+          {# ================= FONT APPLICATION ================= #}
+
+          <style>
+            {% if brand_settings.primaryFont %}
+            h1, h2, h3, h4, h5, h6 {
+              font-family: "{{ brand_settings.primaryFont.font }}", sans-serif;
+            }
+            {% endif %}
+
+            {% if brand_settings.bodyFont %}
+            body {
+              font-family: "{{ brand_settings.bodyFont.font }}", serif;
+            }
+            {% endif %}
+
+            {% if brand_settings.primaryColor %}
+            .brand-primary {
+              color: {{ brand_settings.primaryColor.hex }};
+            }
+            .bg-brand-primary {
+              background-color: {{ brand_settings.primaryColor.hex }};
+            }
+            {% endif %}
+
+            {% if brand_settings.secondaryColor %}
+            .bg-brand-secondary {
+              background-color: {{ brand_settings.secondaryColor.hex }};
+            }
+            {% endif %}
+          </style>
+
+          {# ================= PAGE CONTENT ================= #}
+
+          <div style="max-width:900px;margin:0 auto;text-align:center;">
+
+            <h1 class="brand-primary" style="font-size:48px;margin-bottom:10px;">
+              Brand Font Test
+            </h1>
+
+            <p style="font-size:18px;opacity:0.7;margin-bottom:40px;">
+              This page reflects live Brand Identity font settings.
+            </p>
+
+            <div class="bg-brand-primary" style="color:#fff;padding:14px 22px;border-radius:8px;display:inline-block;margin-bottom:40px;">
+              <strong>Primary Font:</strong>
+              {{ brand_settings.primaryFont.font if brand_settings.primaryFont else "Not set" }}
+            </div>
+
+            <div style="background:#f8f9fa;padding:35px;border-radius:14px;text-align:left;">
+              <h2 class="brand-primary" style="margin-top:0;">
+                Body Font Preview
+              </h2>
+
+              <p style="font-size:18px;line-height:1.7;">
+                The quick brown fox jumps over the lazy dog.  
+                1234567890
+              </p>
+
+              <p style="font-size:18px;line-height:1.7;">
+                Changing the body font in <strong>Brand Identity</strong> will update this text.
+              </p>
+
+              <div style="margin-top:25px;padding:15px;background:#fff;border-radius:10px;border-left:4px solid {{ brand_settings.primaryColor.hex if brand_settings.primaryColor else '#000' }};">
+                <strong>Body Font:</strong>
+                {{ brand_settings.bodyFont.font if brand_settings.bodyFont else "Not set" }}
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:60px 0;">
+              <div>
+                <div class="bg-brand-primary" style="width:150px;height:150px;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:40px;color:#fff;font-weight:700;">Aa</span>
+                </div>
+                <h3>Primary Font</h3>
+                <p style="font-family:monospace;">
+                  {{ brand_settings.primaryFont.font if brand_settings.primaryFont else "—" }}
+                </p>
+              </div>
+
+              <div>
+                <div class="bg-brand-secondary" style="width:150px;height:150px;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:40px;color:#fff;font-weight:700;">Aa</span>
+                </div>
+                <h3>Body Font</h3>
+                <p style="font-family:monospace;">
+                  {{ brand_settings.bodyFont.font if brand_settings.bodyFont else "—" }}
+                </p>
+              </div>
+            </div>
+
+            <details style="text-align:left;">
+              <summary style="cursor:pointer;padding:14px;background:#eee;border-radius:8px;font-weight:600;">
+                🔍 Debug Brand Settings
+              </summary>
+              <pre style="background:#f8f9fa;padding:20px;border-radius:8px;font-size:13px;overflow:auto;">
+primaryFont: {{ brand_settings.primaryFont|tojson|safe if brand_settings.primaryFont else "null" }}
+bodyFont: {{ brand_settings.bodyFont|tojson|safe if brand_settings.bodyFont else "null" }}
+              </pre>
+            </details>
+
+          </div>
+
+          {% end_module_attribute %}
+        {% end_dnd_module %}
+      {% end_dnd_row %}
+    {% end_dnd_column %}
+  {% end_dnd_section %}
+{% end_dnd_area %}
+{% endblock body %}

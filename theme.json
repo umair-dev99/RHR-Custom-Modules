@@ -1,0 +1,350 @@
+{
+    "name": "RHR- Umair International",
+    "label": "RHR Umair International",
+    "version": "1.0.0",
+    "global_colors": [
+        {
+            "label": "Primary RHR Red",
+            "name": "primary",
+            "default": "#FF463A"
+        },
+        {
+            "label": "Umber",
+            "name": "umber",
+            "default": "#392F2E"
+        },
+        {
+            "label": "Mint",
+            "name": "mint",
+            "default": "#D0E1D9"
+        },
+        {
+            "label": "Secondary",
+            "name": "secondary",
+            "default": "#9E4540"
+        },
+        {
+            "label": "Accent",
+            "name": "accent",
+            "default": "#FFC7C4"
+        },
+        {
+            "label": "Text",
+            "name": "text_color",
+            "default": "#333333"
+        },
+        {
+            "label": "Heading",
+            "name": "heading_color",
+            "default": "#1A1A1A"
+        },
+        {
+            "label": "Background",
+            "name": "background",
+            "default": "#FFFFFF"
+        },
+        {
+            "label": "Light Background",
+            "name": "light_background",
+            "default": "#FFF5F5"
+        },
+        {
+            "label": "Dark Background",
+            "name": "dark_background",
+            "default": "#1A1A1A"
+        },
+        {
+            "label": "Border",
+            "name": "border_color",
+            "default": "#E5E5E5"
+        },
+        {
+            "label": "Link",
+            "name": "link_color",
+            "default": "#FF463A"
+        },
+        {
+            "label": "Link Hover",
+            "name": "link_hover_color",
+            "default": "#D6372C"
+        },
+        {
+            "label": "Header Background",
+            "name": "header_background",
+            "default": "#FF463A"
+        },
+        {
+            "label": "Header Text",
+            "name": "header_text",
+            "default": "#FFFFFF"
+        }
+    ],
+    "is_available_for_new_content": true,
+    "author": {
+        "name": "Your Agency"
+    },
+    "preview_path": "./template/home.html",
+    "screenshot_path": "./images/template-preview.png",
+    "enable_domain_stylesheets": false,
+    "global_css": {
+        "typography": {
+            "primary_font": {
+                "font": "Equitan Sans",
+                "fallback": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif",
+                "google_font": false,
+                "size": {
+                    "units": "px",
+                    "value": 16
+                },
+                "color": "{{ theme.colors.text_color.color }}",
+                "styles": {
+                    "font-weight": "400"
+                }
+            },
+            "heading_font": {
+                "font": "Baskerville No 1 SB",
+                "fallback": "Georgia, serif",
+                "google_font": false,
+                "size": {
+                    "units": "px",
+                    "value": 32
+                },
+                "color": "{{ theme.colors.heading_color.color }}",
+                "styles": {
+                    "font-weight": "600"
+                }
+            }
+        },
+        "colors": {
+            "primary": {
+                "color": "#FF463A",
+                "opacity": 100
+            },
+            "umber": {
+                "color": "#392F2E",
+                "opacity": 100
+            },
+            "mint": {
+                "color": "#D0E1D9",
+                "opacity": 100
+            },
+            "secondary": {
+                "color": "#9E4540",
+                "opacity": 100
+            },
+            "accent": {
+                "color": "#FFC7C4",
+                "opacity": 100
+            },
+            "text_color": {
+                "color": "#333333",
+                "opacity": 100
+            },
+            "heading_color": {
+                "color": "#1A1A1A",
+                "opacity": 100
+            },
+            "background": {
+                "color": "#FFFFFF",
+                "opacity": 100
+            },
+            "light_background": {
+                "color": "#FFF5F5",
+                "opacity": 100
+            },
+            "dark_background": {
+                "color": "#1A1A1A",
+                "opacity": 100
+            },
+            "border_color": {
+                "color": "#E5E5E5",
+                "opacity": 100
+            },
+            "link_color": {
+                "color": "#FF463A",
+                "opacity": 100
+            },
+            "link_hover_color": {
+                "color": "#D6372C",
+                "opacity": 100
+            }
+        },
+        "spacing": {
+            "small": {
+                "units": "px",
+                "value": 8
+            },
+            "medium": {
+                "units": "px",
+                "value": 16
+            },
+            "large": {
+                "units": "px",
+                "value": 32
+            },
+            "xlarge": {
+                "units": "px",
+                "value": 64
+            }
+        },
+        "corners": {
+            "radius_small": {
+                "units": "px",
+                "value": 4
+            },
+            "radius_medium": {
+                "units": "px",
+                "value": 8
+            },
+            "radius_large": {
+                "units": "px",
+                "value": 12
+            }
+        },
+        "buttons": {
+            "primary_button": {
+                "background": {
+                    "color": "#FF463A",
+                    "opacity": 100
+                },
+                "text_color": {
+                    "color": "#FFFFFF",
+                    "opacity": 100
+                },
+                "border": {
+                    "border_width": {
+                        "top": {
+                            "units": "px",
+                            "value": 0
+                        },
+                        "right": {
+                            "units": "px",
+                            "value": 0
+                        },
+                        "bottom": {
+                            "units": "px",
+                            "value": 0
+                        },
+                        "left": {
+                            "units": "px",
+                            "value": 0
+                        }
+                    },
+                    "border_color": {
+                        "color": "#FF463A",
+                        "opacity": 100
+                    }
+                },
+                "corner": {
+                    "radius": {
+                        "units": "px",
+                        "value": 6
+                    }
+                },
+                "spacing": {
+                    "padding": {
+                        "top": {
+                            "units": "px",
+                            "value": 12
+                        },
+                        "right": {
+                            "units": "px",
+                            "value": 24
+                        },
+                        "bottom": {
+                            "units": "px",
+                            "value": 12
+                        },
+                        "left": {
+                            "units": "px",
+                            "value": 24
+                        }
+                    }
+                }
+            },
+            "secondary_button": {
+                "background": {
+                    "color": "transparent",
+                    "opacity": 0
+                },
+                "text_color": {
+                    "color": "#FF463A",
+                    "opacity": 100
+                },
+                "border": {
+                    "border_width": {
+                        "top": {
+                            "units": "px",
+                            "value": 2
+                        },
+                        "right": {
+                            "units": "px",
+                            "value": 2
+                        },
+                        "bottom": {
+                            "units": "px",
+                            "value": 2
+                        },
+                        "left": {
+                            "units": "px",
+                            "value": 2
+                        }
+                    },
+                    "border_color": {
+                        "color": "#FF463A",
+                        "opacity": 100
+                    }
+                },
+                "corner": {
+                    "radius": {
+                        "units": "px",
+                        "value": 6
+                    }
+                },
+                "spacing": {
+                    "padding": {
+                        "top": {
+                            "units": "px",
+                            "value": 12
+                        },
+                        "right": {
+                            "units": "px",
+                            "value": 24
+                        },
+                        "bottom": {
+                            "units": "px",
+                            "value": 12
+                        },
+                        "left": {
+                            "units": "px",
+                            "value": 24
+                        }
+                    }
+                }
+            }
+        },
+        "forms": {
+            "input_background": {
+                "color": "#FFFFFF",
+                "opacity": 100
+            },
+            "input_border": {
+                "color": "#E5E5E5",
+                "opacity": 100
+            },
+            "input_text": {
+                "color": "#333333",
+                "opacity": 100
+            },
+            "input_focus_border": {
+                "color": "#FF463A",
+                "opacity": 100
+            },
+            "label_text": {
+                "color": "#333333",
+                "opacity": 100
+            }
+        }
+    }
+    
+}

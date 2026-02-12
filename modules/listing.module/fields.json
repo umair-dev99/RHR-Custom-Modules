@@ -1,0 +1,329 @@
+[
+  {
+    "type": "group",
+    "name": "content",
+    "label": "Content",
+    "expanded": true,
+    "tab": "CONTENT",
+    "children": [
+      {
+        "name": "hubdb_table",
+        "label": "Select HubDB Table",
+        "type": "hubdbtable",
+        "help_text": "Choose a HubDB table from your account",
+        "required": true
+      },
+      {
+        "type": "group",
+        "name": "search_settings",
+        "label": "Search Settings",
+        "expanded": true,
+        "children": [
+          {
+            "name": "enable_search",
+            "label": "Enable Search",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "search_in_name",
+            "label": "Search in Name",
+            "type": "boolean",
+            "default": true,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          },
+          {
+            "name": "search_in_job_title",
+            "label": "Search in Job Title",
+            "type": "boolean",
+            "default": true,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          },
+          {
+            "name": "search_in_location",
+            "label": "Search in Location",
+            "type": "boolean",
+            "default": true,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          },
+          {
+            "name": "search_in_bio",
+            "label": "Search in Bio",
+            "type": "boolean",
+            "default": false,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          },
+          {
+            "name": "search_in_phone",
+            "label": "Search in Phone",
+            "type": "boolean",
+            "default": false,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          },
+          {
+            "name": "search_in_email",
+            "label": "Search in Email",
+            "type": "boolean",
+            "default": false,
+            "visibility": {
+              "controlling_field_path": "content.search_settings.enable_search",
+              "controlling_value_regex": "true",
+              "operator": "EQUAL"
+            }
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "name": "column_visibility",
+        "label": "Show/Hide Elements",
+        "expanded": true,
+        "children": [
+          {
+            "name": "show_image",
+            "label": "Show Image",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "show_name",
+            "label": "Show Name",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "show_job_title",
+            "label": "Show Job Title",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "show_location",
+            "label": "Show Location",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "show_bio",
+            "label": "Show Bio/Description",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "show_phone",
+            "label": "Show Phone",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "show_email",
+            "label": "Show Email",
+            "type": "boolean",
+            "default": false
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "name": "pagination_settings",
+        "label": "Pagination",
+        "expanded": true,
+        "children": [
+          {
+            "name": "enable_pagination",
+            "label": "Enable Pagination",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "items_per_page",
+            "label": "Items per page",
+            "type": "number",
+            "default": 6,
+            "min": 1,
+            "max": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "name": "style",
+    "label": "Style",
+    "expanded": true,
+    "tab": "STYLE",
+    "children": [
+      {
+        "type": "group",
+        "name": "layout_settings",
+        "label": "Layout",
+        "expanded": true,
+        "children": [
+          {
+            "name": "layout_mode",
+            "label": "Card Layout",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              [
+                "grid",
+                "Grid"
+              ],
+              [
+                "horizontal",
+                "Horizontal Scroll"
+              ],
+              [
+                "vertical",
+                "Vertical Stack"
+              ]
+            ],
+            "default": "grid"
+          },
+          {
+            "name": "grid_columns",
+            "label": "Columns (Grid only)",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              [
+                "2",
+                "2 Columns"
+              ],
+              [
+                "3",
+                "3 Columns"
+              ],
+              [
+                "4",
+                "4 Columns"
+              ],
+              [
+                "5",
+                "5 Columns"
+              ],
+              [
+                "6",
+                "6 Columns"
+              ]
+            ],
+            "default": "3",
+            "visibility": {
+              "controlling_field_path": "style.layout_settings.layout_mode",
+              "controlling_value_regex": "grid",
+              "operator": "EQUAL"
+            }
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "name": "card_style_settings",
+        "label": "Card Styles",
+        "expanded": true,
+        "children": [
+          {
+            "name": "card_style",
+            "label": "Card Design",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              [
+                "modern",
+                "Modern (Clean & Minimal)"
+              ],
+              [
+                "elegant",
+                "Elegant (Shadow & Border)"
+              ],
+              [
+                "corporate",
+                "Corporate (Professional)"
+              ]
+            ],
+            "default": "modern"
+          },
+          {
+            "name": "card_corners",
+            "label": "Corner Radius",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              [
+                "none",
+                "Sharp Corners"
+              ],
+              [
+                "small",
+                "Small Radius"
+              ],
+              [
+                "medium",
+                "Medium Radius"
+              ],
+              [
+                "large",
+                "Large Radius"
+              ],
+              [
+                "full",
+                "Full Rounded"
+              ]
+            ],
+            "default": "medium"
+          },
+          {
+            "name": "card_shadow",
+            "label": "Shadow Effect",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              [
+                "none",
+                "No Shadow"
+              ],
+              [
+                "light",
+                "Light Shadow"
+              ],
+              [
+                "medium",
+                "Medium Shadow"
+              ],
+              [
+                "strong",
+                "Strong Shadow"
+              ],
+              [
+                "hover",
+                "Hover Shadow Only"
+              ]
+            ],
+            "default": "light"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,391 @@
+{# =====================================================================================================================
+   SPECIFIC LISTING - Filter Team by one or more location names
+   - User adds multiple location names (e.g. London, Paris) via Locations items
+   - Look up LOCATION table for matching rows, get hs_id for each
+   - Filter TEAM table by those Row IDs (__in=id1,id2,...)
+   - Display team cards at any of the selected locations
+   ===================================================================================================================== #}
+
+{% set module_id = name ~ '_' ~ content.id %}
+
+{# ----- Settings ----- #}
+{% set location_items_raw = module.location_items|default([]) %}
+{% if location_items_raw is not iterable or location_items_raw is string %}
+  {% set location_items_raw = [] %}
+{% endif %}
+{% set location_criteria_list = [] %}
+{% for loc_item in location_items_raw %}
+  {% if loc_item and loc_item.location_value|default(loc_item.location_name|default(''))|trim != '' %}
+    {% set col = loc_item.location_column|default('name')|trim %}
+    {% if col == '' %}{% set col = 'name' %}{% endif %}
+    {% set val = (loc_item.location_value|default(loc_item.location_name|default('')))|trim %}
+    {% set location_criteria_list = location_criteria_list + [{'column': col, 'value': val}] %}
+  {% endif %}
+{% endfor %}
+{% set records_table_id = module.records_table|default('') %}
+{% set location_table_id = module.location_table|default('') %}
+{% set team_location_column = module.team_location_column|default('location')|trim %}
+
+{% set show_image = module.column_visibility.show_image|default(true) %}
+{% set show_name = module.column_visibility.show_name|default(true) %}
+{% set show_job_title = module.column_visibility.show_job_title|default(true) %}
+{% set show_location = module.column_visibility.show_location|default(false) %}
+{% set show_bio = module.column_visibility.show_bio|default(false) %}
+{% set show_email = module.column_visibility.show_email|default(false) %}
+{% set show_department = module.column_visibility.show_department|default(false) %}
+
+{% set mode = module.style.display_mode.mode|default('pagination') %}
+{% set grid_columns = module.style.grid_settings.grid_columns|default('4')|int %}
+{% set rows_per_page = module.style.grid_settings.rows_per_page|default(3)|int %}
+{% set items_per_page = (grid_columns|int) * (rows_per_page|int) %}
+{% set carousel_items_per_view = module.style.carousel_settings.items_per_view|default(4)|int %}
+{% set carousel_show_arrows = module.style.carousel_settings.show_arrows|default(true) %}
+{% set carousel_indicators = module.style.carousel_settings.indicators|default('dots') %}
+
+{# ----- Step 1: Get Location Row IDs by names (multiple locations) ----- #}
+{% set records = [] %}
+{% set error_message = '' %}
+{% set location_row_ids_ns = namespace(ids=[]) %}
+{% set matched_location_names_ns = namespace(names=[]) %}
+
+{% if location_criteria_list|length > 0 and location_table_id and location_table_id|trim != '' and records_table_id and records_table_id|trim != '' %}
+  {% set all_locations = hubdb_table_rows(location_table_id) %}
+  {% for loc in all_locations %}
+    {% for criterion in location_criteria_list %}
+      {% set col_key = criterion.column|lower %}
+      {% set loc_cell_value = '' %}
+      {% if col_key == 'name' %}
+        {% set loc_cell_value = (loc.name|default(loc.Name|default('')))|string|lower|trim %}
+      {% elif col_key == 'label' %}
+        {% set loc_cell_value = (loc.label|default(loc.Label|default('')))|string|lower|trim %}
+      {% else %}
+        {% set loc_cell_value = (loc.name|default(loc.label|default(loc.Name|default(loc.Label|default('')))))|string|lower|trim %}
+      {% endif %}
+      {% set want_value = (criterion.value|string)|lower|trim %}
+      {% if want_value != '' and loc_cell_value == want_value %}
+        {% if loc.hs_id not in location_row_ids_ns.ids %}
+          {% set location_row_ids_ns.ids = location_row_ids_ns.ids + [loc.hs_id] %}
+          {% set matched_location_names_ns.names = matched_location_names_ns.names + [loc.name|default(loc.label|default(loc.Name|default(loc.Label|default(criterion.value))))] %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+  {% set location_row_ids = location_row_ids_ns.ids %}
+  {% set matched_location_names = matched_location_names_ns.names %}
+
+  {# ----- Step 2: Query TEAM table per location (__eq) and merge (__in can fail on Foreign ID columns) ----- #}
+  {% if location_row_ids|length > 0 %}
+    {% set records_ns = namespace(list=[], seen_ids=[]) %}
+    {% set max_queries = 9 %}
+    {% set ids_to_query = location_row_ids[:max_queries] %}
+    {% for loc_id in ids_to_query %}
+      {% set filter_query = team_location_column ~ "__eq=" ~ loc_id %}
+      {% set rows = hubdb_table_rows(records_table_id, filter_query) %}
+      {% if rows is iterable and rows is not string %}
+        {% for r in rows %}
+          {% if r.hs_id not in records_ns.seen_ids %}
+            {% set records_ns.seen_ids = records_ns.seen_ids + [r.hs_id] %}
+            {% set records_ns.list = records_ns.list + [r] %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+    {% set records = records_ns.list %}
+    {% if not records or records|length == 0 %}
+      {% set error_message = 'No team members found at the selected locations.' %}
+    {% endif %}
+  {% else %}
+    {% set err_vals_ns = namespace(list=[]) %}
+    {% for c in location_criteria_list %}
+      {% set err_vals_ns.list = err_vals_ns.list + [c.value] %}
+    {% endfor %}
+    {% set error_message = 'No locations found matching: ' ~ (err_vals_ns.list|join(', ')) %}
+    {% set matched_location_names = [] %}
+  {% endif %}
+{% else %}
+  {% set matched_location_names = [] %}
+  {% if not records_table_id or records_table_id|trim == '' %}
+    {% set error_message = 'Please select Team table and Location table, and add at least one location item (column + content).' %}
+  {% elif not location_table_id or location_table_id|trim == '' %}
+    {% set error_message = 'Please select Location table and add at least one location item.' %}
+  {% elif location_criteria_list|length == 0 %}
+    {% set error_message = 'Please add at least one location: set Location column (e.g. name) and Content (e.g. London).' %}
+  {% endif %}
+{% endif %}
+
+{# ----- Card macro (same as taxonomy-listing, filters=empty) ----- #}
+{% macro card_template(item, show_image, show_name, show_job_title, show_location, show_bio, show_email, show_department) %}
+  {% set item_name = item.name|default('') %}
+  {% set item_bio = item.description|default(item.Description|default('')) %}
+  {% set item_email = item.email|default('') %}
+
+  {% set des_ns = namespace(list=[]) %}
+  {% set des_raw = item.Designation|default(item.designation|default(none)) %}
+  {% if des_raw %}
+    {% if des_raw is iterable and des_raw is not string %}
+      {% for d in des_raw %}
+        {% if d and (d.name or d.label) %}
+          {% set des_ns.list = des_ns.list + [d.name|default(d.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif des_raw.name or des_raw.label %}
+      {% set des_ns.list = des_ns.list + [des_raw.name|default(des_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set item_job_title = des_ns.list|join(', ')|trim %}
+
+  {% set loc_ns = namespace(list=[]) %}
+  {% set loc_raw = item.Location|default(item.location|default(none)) %}
+  {% if loc_raw %}
+    {% if loc_raw is iterable and loc_raw is not string %}
+      {% for loc in loc_raw %}
+        {% if loc and (loc.name or loc.label) %}
+          {% set loc_ns.list = loc_ns.list + [loc.name|default(loc.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif loc_raw.name or loc_raw.label %}
+      {% set loc_ns.list = loc_ns.list + [loc_raw.name|default(loc_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set location_text = loc_ns.list|join(', ')|trim %}
+
+  {% set dep_ns = namespace(list=[]) %}
+  {% set dep_raw = item.Department|default(item.department|default(none)) %}
+  {% if dep_raw %}
+    {% if dep_raw is iterable and dep_raw is not string %}
+      {% for dep in dep_raw %}
+        {% if dep and (dep.name or dep.label) %}
+          {% set dep_ns.list = dep_ns.list + [dep.name|default(dep.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif dep_raw.name or dep_raw.label %}
+      {% set dep_ns.list = dep_ns.list + [dep_raw.name|default(dep_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set department_text = dep_ns.list|join(', ')|trim %}
+
+  {% set image_url = item.image.url|default(item.image.src|default('')) if item.image else '' %}
+  {% set profile_url = item.hs_path|default('') %}
+  {% if not profile_url and item_name %}
+    {% set name_slug = item_name|lower|replace(' ', '-')|regex_replace('[^a-z0-9-]', '')|trim %}
+    {% set profile_url = '/team/' ~ name_slug %}
+  {% endif %}
+
+  {% if profile_url %}
+  <a href="{{ profile_url|escape }}" class="card-link">
+  {% endif %}
+  <div class="card">
+    {% if show_image %}
+    <div class="card-image">
+      {% if image_url and image_url|trim != '' %}
+        <img class="card-image-img" src="{{ image_url|escape }}" alt="{{ item_name|escape }}" loading="lazy">
+      {% else %}
+        <div class="card-image-placeholder" aria-hidden="true"></div>
+      {% endif %}
+    </div>
+    {% endif %}
+    <div class="card-body">
+      {% if show_name and item_name|trim != '' %}
+      <h3 class="card-name">{{ item_name }}</h3>
+      {% endif %}
+      {% if show_job_title and item_job_title|trim != '' %}
+      <div class="card-designation">{{ item_job_title }}</div>
+      {% endif %}
+      {% if show_department and department_text|trim != '' %}
+      <div class="card-meta card-meta-tag">{{ department_text }}</div>
+      {% endif %}
+      {% if show_location and location_text|trim != '' %}
+      <div class="card-meta card-meta-tag">{{ location_text }}</div>
+      {% endif %}
+      {% if show_email and item_email|trim != '' %}
+      <div class="card-meta card-meta-tag"><a href="mailto:{{ item_email|escape }}">{{ item_email }}</a></div>
+      {% endif %}
+      {% if show_bio and item_bio|trim != '' %}
+      <div class="card-meta card-bio">{{ item_bio|striptags|truncate(110) }}</div>
+      {% endif %}
+    </div>
+  </div>
+  {% if profile_url %}
+  </a>
+  {% endif %}
+{% endmacro %}
+
+{# ----- Output ----- #}
+<div class="listing specific-listing" id="specific-listing-{{ module_id }}"
+     data-mode="{{ mode|escape }}"
+     data-grid-columns="{{ grid_columns }}"
+     data-items-per-page="{{ items_per_page }}"
+     data-carousel-items-per-view="{{ carousel_items_per_view }}"
+     data-carousel-indicators="{{ carousel_indicators|escape }}"
+     data-carousel-show-arrows="{{ carousel_show_arrows|tojson|escape }}">
+
+  {% if error_message or records|length == 0 %}
+  <div class="listing-empty">
+    <p class="listing-empty-title">
+      {% if location_criteria_list|length > 0 and records|length == 0 and not error_message %}
+        No team members at the selected locations
+      {% else %}
+        {{ error_message|default('No records found.') }}
+      {% endif %}
+    </p>
+    {% if location_criteria_list|length > 0 and error_message %}
+    <p class="listing-empty-message">Content: &ldquo;{% for c in location_criteria_list %}{{ c.value|escape }}{% if not loop.last %}&rdquo;, &ldquo;{% endif %}{% endfor %}&rdquo;</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="listing-container">
+    <div class="listing-content">
+      <div class="results-meta">
+        <span class="results-count">{{ records|length }} Result{% if records|length != 1 %}s{% endif %}{% if matched_location_names|length > 0 %} at {{ matched_location_names|join(', ')|escape }}{% endif %}</span>
+      </div>
+      <div class="cards-wrap {% if mode == 'carousel' %}is-carousel{% endif %}"
+           style="{% if mode == 'pagination' %}--listing-cols: {{ grid_columns }};{% else %}--carousel-per-view: {{ carousel_items_per_view }};{% endif %}">
+        <div class="cards-grid">
+          {% for item in records %}
+            {{ card_template(item, show_image, show_name, show_job_title, show_location, show_bio, show_email, show_department) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% if mode == 'pagination' and records|length > items_per_page %}
+      <nav aria-label="Pagination" class="pagination">
+        <button type="button" class="pagination-prev-btn" aria-label="Previous page" disabled>
+          <span class="sr-only">Previous page</span>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <ul class="pagination-pages"></ul>
+        <button type="button" class="pagination-next-btn" aria-label="Next page">
+          <span class="sr-only">Next page</span>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </nav>
+      {% endif %}
+      {% if mode == 'carousel' %}
+      <div class="carousel-controls" {% if not carousel_show_arrows %}style="display:none;"{% endif %}>
+        <button type="button" class="carousel-prev-btn" aria-label="Previous">
+          <span class="sr-only">Previous</span>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="carousel-next-btn" aria-label="Next">
+          <span class="sr-only">Next</span>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="carousel-indicators" data-type="{{ carousel_indicators|escape }}"></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% require_css %}
+<style>
+  .specific-listing .listing-container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+  .specific-listing .card-link { display: block; text-decoration: none; color: inherit; }
+  .specific-listing .card-link:hover { text-decoration: none; color: inherit; }
+  .specific-listing .card { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+  .specific-listing .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .specific-listing .results-meta { margin-bottom: clamp(24px, 4vw, 40px); }
+  .specific-listing .results-count { font-size: clamp(0.875rem, 1.8vw, 1rem); line-height: 1.48; color: #432C17; }
+  .specific-listing .cards-grid { --cards-gap: clamp(16px, 4vw, 24px); display: grid; column-gap: var(--cards-gap); row-gap: clamp(32px, 6vw, 60px); }
+  .specific-listing .cards-wrap:not(.is-carousel) .cards-grid { grid-template-columns: repeat(var(--listing-cols, 4), minmax(0, 1fr)); }
+  .specific-listing .cards-wrap.is-carousel .cards-grid { grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cards-gap) * (var(--carousel-per-view, 4) - 1))) / var(--carousel-per-view, 4)); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: none; }
+  .specific-listing .cards-wrap.is-carousel .cards-grid::-webkit-scrollbar { display: none; }
+  .specific-listing .cards-wrap.is-carousel .card { scroll-snap-align: start; }
+  .specific-listing .card-image { position: relative; width: 100%; max-width: 318.5px; aspect-ratio: 318.5/424; background: #756563; overflow: hidden; }
+  .specific-listing .card-image-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .specific-listing .card-image-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; background: #756563; }
+  .specific-listing .card-body { margin-top: clamp(16px, 3vw, 24px); }
+  .specific-listing .card-name { margin: 0 0 clamp(6px, 1.5vw, 8px); font-weight: 700; font-size: clamp(1rem, 2.2vw, 1.25rem); line-height: 1.2; color: #432C17; }
+  .specific-listing .card-designation { margin: 0 0 4px; font-size: clamp(0.875rem, 1.8vw, 1rem); line-height: 1.4; color: rgba(67, 44, 23, 0.7); }
+  .specific-listing .card-meta { margin-top: 4px; font-size: clamp(0.8125rem, 1.8vw, 0.9375rem); line-height: 1.4; color: #374151; }
+  .specific-listing .card-meta a { color: #FF463A; text-decoration: none; }
+  .specific-listing .card-meta a:hover { text-decoration: underline; }
+  .specific-listing .listing-empty { padding: clamp(2rem, 5vw, 4rem) 20px; text-align: center; }
+  .specific-listing .listing-empty-title { margin: 0 0 0.5rem; font-size: 1.125rem; font-weight: 600; color: #432C17; }
+  .specific-listing .listing-empty-message { margin: 0; font-size: 0.9375rem; color: rgba(67, 44, 23, 0.7); }
+  .specific-listing .pagination { display: flex; justify-content: center; align-items: center; gap: clamp(8px, 2vw, 12px); margin: clamp(18px, 4vw, 28px) 0 0; padding: 0; list-style: none; }
+  .specific-listing .pagination-pages { list-style: none; display: flex; gap: clamp(6px, 1.5vw, 8px); padding: 0; margin: 0; }
+  .specific-listing .pagination-pages button, .specific-listing .pagination-prev-btn, .specific-listing .pagination-next-btn { min-width: 36px; min-height: 36px; border: 0; border-radius: 0; background: #F7F3F2; color: rgba(67, 44, 23, 0.7); cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .specific-listing .pagination-pages button[aria-current="page"], .specific-listing .pagination-prev-btn:hover, .specific-listing .pagination-next-btn:hover { background: #efeae9; color: #432C17; }
+  .specific-listing .pagination-prev-btn:disabled, .specific-listing .pagination-next-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .specific-listing .carousel-controls { display: flex; justify-content: flex-end; gap: clamp(8px, 2vw, 12px); margin-top: clamp(10px, 2vw, 16px); }
+  .specific-listing .carousel-prev-btn, .specific-listing .carousel-next-btn { width: 40px; height: 40px; border: 0; border-radius: 0; background: #F7F3F2; color: rgba(67, 44, 23, 0.7); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .specific-listing .carousel-prev-btn:hover, .specific-listing .carousel-next-btn:hover { background: #efeae9; }
+  .specific-listing .carousel-prev-btn:disabled, .specific-listing .carousel-next-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .specific-listing .carousel-indicators { margin-top: clamp(10px, 2vw, 14px); display: flex; justify-content: center; gap: 8px; }
+  .specific-listing .carousel-indicators .carousel-indicator { width: 8px; height: 8px; border-radius: 999px; background: rgba(67, 44, 23, 0.25); border: 0; padding: 0; cursor: pointer; }
+  .specific-listing .carousel-indicators .carousel-indicator.is-active { background: rgba(67, 44, 23, 0.7); }
+  @media (max-width: 640px) { .specific-listing .cards-wrap:not(.is-carousel) .cards-grid { grid-template-columns: 1fr; } }
+</style>
+{% end_require_css %}
+
+{% require_js %}
+<script>
+(function() {
+  document.addEventListener('DOMContentLoaded', function() {
+    var root = document.getElementById('specific-listing-{{ module_id }}');
+    if (!root) return;
+    var mode = root.getAttribute('data-mode') || 'pagination';
+    var itemsPerPage = parseInt(root.getAttribute('data-items-per-page') || '12', 10);
+    var cardsInner = root.querySelector('.cards-grid');
+    var pagination = root.querySelector('.pagination');
+    var pagesUl = root.querySelector('.pagination-pages');
+    var prevBtn = root.querySelector('.pagination-prev-btn');
+    var nextBtn = root.querySelector('.pagination-next-btn');
+    var carouselPrev = root.querySelector('.carousel-prev-btn');
+    var carouselNext = root.querySelector('.carousel-next-btn');
+    var cardWrappers = Array.prototype.slice.call(root.querySelectorAll('.card-link'));
+    if (cardWrappers.length === 0) cardWrappers = Array.prototype.slice.call(root.querySelectorAll('.card'));
+    var totalCards = cardWrappers.length;
+    var currentPage = 1;
+
+    function renderPagination() {
+      if (!pagination || mode !== 'pagination' || totalCards <= itemsPerPage) {
+        if (pagination) pagination.style.display = 'none';
+        return;
+      }
+      pagination.style.display = 'flex';
+      var totalPages = Math.ceil(totalCards / itemsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (!pagesUl) return;
+      pagesUl.innerHTML = '';
+      for (var i = 1; i <= totalPages; i++) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = i;
+        if (i === currentPage) btn.setAttribute('aria-current', 'page');
+        (function(p) { btn.addEventListener('click', function() { currentPage = p; update(); }); })(i);
+        var li = document.createElement('li');
+        li.appendChild(btn);
+        pagesUl.appendChild(li);
+      }
+      if (prevBtn) { prevBtn.disabled = currentPage === 1; prevBtn.onclick = function() { if (currentPage > 1) { currentPage--; update(); } }; }
+      if (nextBtn) { nextBtn.disabled = currentPage === totalPages; nextBtn.onclick = function() { if (currentPage < totalPages) { currentPage++; update(); } }; }
+    }
+
+    function update() {
+      var start = (currentPage - 1) * itemsPerPage;
+      var end = Math.min(start + itemsPerPage, totalCards);
+      cardWrappers.forEach(function(w, i) { w.style.display = (i >= start && i < end) ? '' : 'none'; });
+      renderPagination();
+      if (mode === 'carousel' && cardsInner) cardsInner.scrollLeft = 0;
+    }
+
+    if (mode === 'carousel') {
+      if (carouselPrev) carouselPrev.addEventListener('click', function() { if (cardsInner) cardsInner.scrollBy({ left: -cardsInner.clientWidth, behavior: 'smooth' }); });
+      if (carouselNext) carouselNext.addEventListener('click', function() { if (cardsInner) cardsInner.scrollBy({ left: cardsInner.clientWidth, behavior: 'smooth' }); });
+    }
+    renderPagination();
+    update();
+  });
+})();
+</script>
+{% end_require_js %}

@@ -1,0 +1,76 @@
+[
+  {
+    "name": "menu",
+    "label": "Select Main Menu",
+    "type": "menu",
+    "default": "",
+    "help_text": "Select the main website menu. Mega menu config and featured cards attach to top-level items by matching this menu's item labels."
+  },
+  {
+    "type": "group",
+    "name": "mega_menu_configs",
+    "label": "Mega Menu Configurations",
+    "tab": "CONTENT",
+    "expanded": true,
+    "occurrence": { "min": 0, "max": 10, "default": 1 },
+    "children": [
+      {
+        "name": "selected_menu_item_label",
+        "label": "Link to Menu Item",
+        "type": "text",
+        "default": "",
+        "help_text": "Enter the exact label of a top-level item from the selected main menu (e.g. Solutions, About Us). Description and Read more link will attach to this item's dropdown."
+      },
+      {
+        "name": "description",
+        "label": "Panel Description",
+        "type": "text",
+        "default": ""
+      },
+      {
+        "name": "read_more_link",
+        "label": "Read More Link",
+        "type": "link",
+        "default": { "url": { "href": "", "type": "EXTERNAL" }, "open_in_new_tab": false, "no_follow": false }
+      },
+      {
+        "name": "read_more_label",
+        "label": "Read More Button Label",
+        "type": "text",
+        "default": "Read more"
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "name": "featured_items",
+    "label": "Featured Content Cards",
+    "tab": "CONTENT",
+    "expanded": true,
+    "occurrence": { "min": 0, "max": 6, "default": 1 },
+    "children": [
+      {
+        "name": "parent_menu_item_label",
+        "label": "Show for Menu Item",
+        "type": "text",
+        "default": "",
+        "help_text": "Enter the exact label of the top-level menu item whose dropdown should show this card (e.g. Solutions, About Us). Must match the selected main menu."
+      },
+      { "name": "category", "label": "Category Tag", "type": "text", "default": "Featured" },
+      { "name": "title", "label": "Card Title", "type": "text", "default": "" },
+      { "name": "description", "label": "Card Description", "type": "text", "default": "" },
+      {
+        "name": "image",
+        "label": "Card Image",
+        "type": "image",
+        "default": { "src": "", "alt": "", "size_type": "auto", "width": 0, "height": 0 }
+      },
+      {
+        "name": "link",
+        "label": "Card Link",
+        "type": "link",
+        "default": { "url": { "href": "", "type": "EXTERNAL" }, "open_in_new_tab": false, "no_follow": false }
+      }
+    ]
+  }
+]

@@ -1,0 +1,1312 @@
+  {# =====================================================================================================================
+    TAXONOMY LISTING (HUBDB) - COMPLETE FIXED VERSION
+    - Fixed foreign key filtering by using taxonomy NAMES instead of IDs
+    - All taxonomy values now display on cards when multiple selected
+  ===================================================================================================================== #}
+
+  {# Unique module id #}
+  {% set module_id = name ~ '_' ~ content.id %}
+
+    {# =============================
+      Settings
+    ============================= #}
+{% set records_table_id = module.records_table|default('') %}
+  
+  {# Visibility #}
+  {% set show_image = module.column_visibility.show_image|default(true) %}
+  {% set show_name = module.column_visibility.show_name|default(true) %}
+  {% set show_job_title = module.column_visibility.show_job_title|default(true) %}
+  {% set show_location = module.column_visibility.show_location|default(true) %}
+  {% set show_bio = module.column_visibility.show_bio|default(true) %}
+  {% set show_email = module.column_visibility.show_email|default(true) %}
+  {% set show_department = module.column_visibility.show_department|default(true) %}
+  
+  {# Search config #}
+  {% set search_placeholder = module.search_settings.search_placeholder|default('Search') %}
+  {% set search_in_name = module.search_settings.search_in_name|default(true) %}
+  {% set search_in_job_title = module.search_settings.search_in_job_title|default(true) %}
+  {% set search_in_location = module.search_settings.search_in_location|default(true) %}
+  {% set search_in_bio = module.search_settings.search_in_bio|default(true) %}
+  {% set search_in_email = module.search_settings.search_in_email|default(true) %}
+    {% set has_search = search_in_name or search_in_job_title or search_in_location or search_in_bio or search_in_email %}
+    
+    {# Display mode #}
+    {% set mode = module.style.display_mode.mode|default('pagination') %}
+    {% set grid_columns = module.style.grid_settings.grid_columns|default('4')|int %}
+    {% set rows_per_page = module.style.grid_settings.rows_per_page|default(3)|int %}
+    {% set items_per_page = (grid_columns|int) * (rows_per_page|int) %}
+    
+    {% set carousel_items_per_view = module.style.carousel_settings.items_per_view|default(4)|int %}
+    {% set carousel_show_arrows = module.style.carousel_settings.show_arrows|default(true) %}
+    {% set carousel_indicators = module.style.carousel_settings.indicators|default('dots') %}
+    
+    {# =============================
+      Helpers
+    ============================= #}
+    {% macro slugify(value) -%}
+      {{ value|default('')|lower|trim|replace('&', 'and')|regex_replace('[^a-z0-9]+', '-')|regex_replace('(^-|-$)', '') }}
+    {%- endmacro %}
+    
+    {% macro label_from_table_name(table_name) -%}
+      {{ table_name|default('')|lower|replace('taxonamy_', '')|replace('taxonomay_', '')|replace('_', ' ')|trim|capitalize }}
+    {%- endmacro %}
+    
+    {% macro is_taxonomy_table(table_name) -%}
+      {% set n = table_name|default('')|lower|trim %}
+      {{ n.startswith('taxonomay_') or n.startswith('taxonamy_') }}
+    {%- endmacro %}
+    
+    {# =============================
+      Fetch records WITH foreign key data
+    ============================= #}
+    {% set records = [] %}
+    {% set records_table_info = null %}
+    {% set error_message = '' %}
+    
+    {% if records_table_id and records_table_id|trim != '' %}
+      {% set records_table_info = hubdb_table(records_table_id) %}
+      {# Fetch full rows so metadata like hs_path is available for dynamic links #}
+      {% set records = hubdb_table_rows(records_table_id) %}
+      {% if not records or records|length == 0 %}
+        {% set error_message = 'No data found in the selected HubDB records table.' %}
+      {% endif %}
+    {% else %}
+      {% set error_message = 'Please select a HubDB records table.' %}
+    {% endif %}
+    
+    {# =============================
+      Build taxonomy filter definitions (occurrence group: 0–4 filters)
+    ============================= #}
+    {% set ns = namespace(filters=[]) %}
+    {% set taxonomy_filters_config = module.taxonomy_filters|default([]) %}
+    {% if taxonomy_filters_config is not iterable or taxonomy_filters_config is string %}
+      {% set taxonomy_filters_config = [] %}
+    {% endif %}
+    
+    {% for filter_config in taxonomy_filters_config %}
+      {% if filter_config and filter_config.table|default('')|trim != '' %}
+        {% set f_id = filter_config.table|trim %}
+        {% set f_info = hubdb_table(f_id) %}
+        
+        {% if f_info and f_info.name and is_taxonomy_table(f_info.name) %}
+          {% set f_slug = f_info.name|lower|replace('taxonamy_', '')|replace('taxonomay_', '') %}
+          {% set f_label = filter_config.dropdown_label|default('')|trim %}
+          {% set f_all = filter_config.all_label|default('')|trim %}
+          {% set f_record_col = filter_config.record_column|default('')|trim %}
+          {% set f_limit_used = filter_config.limit_to_used_rows|default(true) %}
+          
+          {% if f_label == '' %}
+            {% set f_label = label_from_table_name(f_info.name) %}
+          {% endif %}
+          
+          {% if f_all == '' %}
+            {% set f_all = 'All ' ~ f_label ~ 's' %}
+          {% endif %}
+          
+          {# Auto-detect column name if not provided #}
+          {% if f_record_col == '' %}
+            {% set tbl_lower = f_info.name|lower %}
+            {% if 'location' in tbl_lower %}
+              {% set f_record_col = 'location' %}
+            {% elif 'designation' in tbl_lower %}
+              {% set f_record_col = 'designation' %}
+            {% elif 'department' in tbl_lower %}
+              {% set f_record_col = 'department' %}
+            {% else %}
+              {% set f_record_col = f_slug %}
+            {% endif %}
+          {% endif %}
+          
+          {% set ns.filters = ns.filters + [{
+            "table_id": f_id,
+            "table_name": f_info.name,
+            "slug": f_slug,
+            "label": f_label,
+            "all_label": f_all,
+            "record_column": f_record_col,
+            "limit_to_used_rows": f_limit_used
+          }] %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    
+  {# =============================
+    Card macro - WITH DYNAMIC LINKS
+  ============================= #}
+  {% macro card_template(item, filters) %}
+    {% set item_name = item.name|default('') %}
+    {% set item_bio = item.description|default(item.Description|default('')) %}
+    {% set item_email = item.email|default('') %}
+
+    {# Designation(s) #}
+    {% set des_ns = namespace(list=[]) %}
+    {% set des_raw = item.Designation|default(item.designation|default(none)) %}
+    {% if des_raw %}
+      {% if des_raw is iterable and des_raw is not string %}
+        {% for d in des_raw %}
+          {% if d and (d.name or d.label) %}
+            {% set des_ns.list = des_ns.list + [d.name|default(d.label|default(''))] %}
+          {% endif %}
+        {% endfor %}
+      {% elif des_raw.name or des_raw.label %}
+        {% set des_ns.list = des_ns.list + [des_raw.name|default(des_raw.label|default(''))] %}
+      {% endif %}
+    {% endif %}
+    {% set designation_values = des_ns.list %}
+    {% set item_job_title = designation_values|join(', ')|trim %}
+
+    {# Location(s) #}
+    {% set loc_ns = namespace(list=[]) %}
+    {% set loc_raw = item.Location|default(item.location|default(none)) %}
+    {% if loc_raw %}
+      {% if loc_raw is iterable and loc_raw is not string %}
+        {% for loc in loc_raw %}
+          {% if loc and (loc.name or loc.label) %}
+            {% set loc_ns.list = loc_ns.list + [loc.name|default(loc.label|default(''))] %}
+          {% endif %}
+        {% endfor %}
+      {% elif loc_raw.name or loc_raw.label %}
+        {% set loc_ns.list = loc_ns.list + [loc_raw.name|default(loc_raw.label|default(''))] %}
+      {% endif %}
+    {% endif %}
+    {% set location_values = loc_ns.list %}
+    {% set location_text = location_values|join(', ')|trim %}
+
+    {# Department(s) #}
+    {% set dep_ns = namespace(list=[]) %}
+    {% set dep_raw = item.Department|default(item.department|default(none)) %}
+    {% if dep_raw %}
+      {% if dep_raw is iterable and dep_raw is not string %}
+        {% for dep in dep_raw %}
+          {% if dep and (dep.name or dep.label) %}
+            {% set dep_ns.list = dep_ns.list + [dep.name|default(dep.label|default(''))] %}
+          {% endif %}
+        {% endfor %}
+      {% elif dep_raw.name or dep_raw.label %}
+        {% set dep_ns.list = dep_ns.list + [dep_raw.name|default(dep_raw.label|default(''))] %}
+      {% endif %}
+    {% endif %}
+    {% set department_values = dep_ns.list %}
+    {% set department_text = department_values|join(', ')|trim %}
+
+    {% set image_url = item.image.url|default(item.image.src|default('')) if item.image else '' %}
+
+    {# CRITICAL: Get the dynamic page URL from HubDB #}
+    {% set profile_url = '' %}
+    
+    {# Method 1: Use hs_path if available (most reliable) #}
+    {% if item.hs_path %}
+      {% set profile_url = item.hs_path %}
+    {# Method 2: Construct URL from slug if hs_path not available #}
+    {% else %}
+      {% set name_slug = item_name|lower|replace(' ', '-')|regex_replace('[^a-z0-9-]', '')|trim %}
+      {% if name_slug %}
+        {% set profile_url = '/team/' ~ name_slug %}
+      {% endif %}
+    {% endif %}
+
+    {# Build the card WITH LINK WRAPPER #}
+    {% if profile_url %}
+    <a href="{{ profile_url|escape }}" class="card-link">
+    {% endif %}
+    
+    <div class="card"
+        data-search-name="{{ (item_name|lower)|escape }}"
+        data-search-job-title="{{ (item_job_title|lower)|escape }}"
+        data-search-location="{{ (location_text|lower)|escape }}"
+        data-search-bio="{{ (item_bio|lower)|escape }}"
+        data-search-email="{{ (item_email|lower)|escape }}"
+        {% for f in filters %}
+          {% set col_val = item[f.record_column]|default(item[f.record_column|lower]|default(none)) %}
+          {% set tax_ns = namespace(list=[]) %}
+          {% if col_val %}
+            {% if col_val is iterable and col_val is not string %}
+              {% for c in col_val %}
+                {% if c and (c.name or c.label) %}
+                  {% set tax_ns.list = tax_ns.list + [c.name|default(c.label|default(''))] %}
+                {% endif %}
+              {% endfor %}
+            {% elif col_val.name or col_val.label %}
+              {% set tax_ns.list = [col_val.name|default(col_val.label|default(''))] %}
+            {% endif %}
+          {% endif %}
+          data-tax-{{ f.slug|escape }}="{{ (tax_ns.list|join(', ')|lower|trim)|escape }}"
+        {% endfor %}>
+      
+      {% if show_image %}
+      <div class="card-image">
+        {% if image_url and image_url|trim != '' %}
+          <img class="card-image-img" src="{{ image_url|escape }}" alt="{{ item_name|escape }}" loading="lazy">
+        {% else %}
+          <div class="card-image-placeholder" aria-hidden="true"></div>
+        {% endif %}
+      </div>
+      {% endif %}
+      
+      <div class="card-body">
+        {% if show_name and item_name|trim != '' %}
+        <h3 class="card-name">{{ item_name }}</h3>
+        {% endif %}
+        
+        {% if show_job_title and designation_values|length > 0 %}
+        <p class="card-designation">
+          {% for value in designation_values %}
+            <span class="card-designation-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+        {% endif %}
+        
+        {% if show_department and department_values|length > 0 %}
+        <div class="card-meta">
+          {% for value in department_values %}
+            <span class="card-meta-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if show_location and location_values|length > 0 %}
+        <div class="card-meta">
+          {% for value in location_values %}
+            <span class="card-meta-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if show_email and item_email|trim != '' %}
+        <div class="card-meta">{{ item_email }}</div>
+        {% endif %}
+        
+        {% if show_bio and item_bio|trim != '' %}
+        <div class="card-meta card-bio">{{ item_bio|striptags|truncate(110) }}</div>
+        {% endif %}
+      </div>
+    </div>
+    
+    {% if profile_url %}
+    </a>
+    {% endif %}
+  {% endmacro %}
+    
+    {# =============================
+      Output
+    ============================= #}
+    <div class="listing" id="taxonomy-listing-{{ module_id }}"
+        data-mode="{{ mode|escape }}"
+        data-grid-columns="{{ grid_columns }}"
+        data-items-per-page="{{ items_per_page }}"
+        data-carousel-items-per-view="{{ carousel_items_per_view }}"
+        data-carousel-indicators="{{ carousel_indicators|escape }}"
+        data-carousel-show-arrows="{{ carousel_show_arrows|tojson|escape }}">
+    
+      {% if error_message or records|length == 0 %}
+        <div class="listing-empty">
+          <p class="listing-empty-title">
+            {% if records_table_id and records|length == 0 %}
+              No records found
+            {% else %}
+              Configuration required
+            {% endif %}
+          </p>
+          <p class="listing-empty-message">{{ error_message|default('No records found.') }}</p>
+        </div>
+      {% else %}
+    
+      <div class="listing-container">
+        <div class="listing-content">
+          
+          <form class="filters-form"
+                action="{{ request.full_url|escape }}"
+                method="get"
+                data-module-id="{{ module_id }}">
+            <div class="filters-form-row">
+              <div class="filters-row">
+            {# Taxonomy filters #}
+            {% for f in ns.filters %}
+              {% set term_rows = hubdb_table_rows(f.table_id) %}
+              
+              {# Limit to used rows if enabled #}
+              {% if f.limit_to_used_rows and term_rows and term_rows|length > 0 and records and records|length > 0 %}
+                {% set used_names = [] %}
+                {% for rec in records %}
+                  {% set foreign_data = rec[f.record_column]|default(rec[f.record_column|capitalize]|default(none)) %}
+                  {% if foreign_data %}
+                    {% if foreign_data is iterable %}
+                      {% for data in foreign_data %}
+                        {% if data.name and data.name not in used_names %}
+                          {% set used_names = used_names + [data.name] %}
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      {% if foreign_data.name and foreign_data.name not in used_names %}
+                        {% set used_names = used_names + [foreign_data.name] %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                {% endfor %}
+                
+                {% set filtered_terms = [] %}
+                {% for term in term_rows %}
+                  {% if term.name in used_names %}
+                    {% set filtered_terms = filtered_terms + [term] %}
+                  {% endif %}
+                {% endfor %}
+                
+                {% if filtered_terms and filtered_terms|length > 0 %}
+                  {% set term_rows = filtered_terms %}
+                {% endif %}
+              {% endif %}
+              
+              {% if term_rows and term_rows|length > 0 %}
+              <fieldset class="filter-fieldset default">
+                <select class="filter-select"
+                        name="{{ f.slug|escape }}"
+                        aria-label="Filter dropdown for {{ f.slug|escape }}"
+                        data-filter-slug="{{ f.slug|escape }}">
+                  <option value="all">{{ f.all_label|escape }}</option>
+                  {% for term in term_rows %}
+                    {% if term and term.name and term.name|trim != '' %}
+                      <option value="{{ term.name|lower|escape }}">{{ term.name|escape }}</option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+              </fieldset>
+              {% endif %}
+            {% endfor %}
+              </div>
+            {% if has_search %}
+              <div class="search-bar-row">
+              <fieldset class="filter-fieldset search-bar-fieldset">
+                <span class="search-bar-inner">
+                  <input type="text"
+                        name="find"
+                        placeholder="{{ search_placeholder|escape }}"
+                        class="filter-search-input"
+                        aria-label="Search listing">
+                  <span class="search-bar-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                      <path opacity="0.5" d="M11.6141 6.52713C11.6141 7.22744 11.4778 7.88585 11.2054 8.50579L11.2036 8.50851C10.9375 9.12635 10.5765 9.66233 10.1194 10.1194C9.66233 10.5765 9.12635 10.9375 8.50851 11.2036L8.50579 11.2054C7.88585 11.4778 7.22744 11.6141 6.52713 11.6141C5.82687 11.614 5.17475 11.4777 4.56663 11.2064L4.55936 11.2027C3.93145 10.9363 3.39162 10.5752 2.93575 10.1194C2.47866 9.66231 2.11678 9.12638 1.85062 8.50851C1.58778 7.88805 1.45562 7.22883 1.45562 6.52713C1.45564 5.91232 1.55673 5.33482 1.758 4.79183L1.85062 4.56118L1.85153 4.55936C2.11797 3.93134 2.47984 3.39167 2.93575 2.93576C3.33469 2.53682 3.79754 2.20988 4.32781 1.95596L4.55936 1.85153L4.56118 1.85062C5.17055 1.58813 5.82456 1.45564 6.52713 1.45562C7.22883 1.45562 7.88805 1.58778 8.50851 1.85062C9.12638 2.11678 9.66231 2.47866 10.1194 2.93576C10.5752 3.39162 10.9363 3.93145 11.2027 4.55936L11.2064 4.56754C11.4776 5.17554 11.614 5.82703 11.6141 6.52713ZM13.0697 6.52713C13.0697 5.6217 12.8987 4.7694 12.5521 3.97548L12.5512 3.97639C12.2193 3.18214 11.757 2.48747 11.1619 1.89784C10.5684 1.30992 9.8781 0.844952 9.09512 0.503065L9.08785 0.499433C8.286 0.165335 7.43072 2.47033e-07 6.52713 2.47033e-07C5.62234 2.60095e-05 4.77074 0.171515 3.9773 0.517594L3.684 0.651987C3.01054 0.9791 2.41417 1.40298 1.89784 1.92418C1.30988 2.51769 0.844954 3.20788 0.503065 3.99092L0.499432 3.99818C0.166055 4.79846 2.54577e-05 5.64278 0 6.52713C0 7.42109 0.165698 8.2667 0.500341 9.0588L0.502157 9.06152C0.843813 9.85505 1.30881 10.5518 1.89784 11.1464C2.48791 11.742 3.18258 12.2108 3.9773 12.553C4.77069 12.899 5.62241 13.0697 6.52713 13.0697C7.37662 13.0697 8.18691 12.9205 8.95437 12.6202C9.57223 12.3784 10.1274 12.054 10.6198 11.6495L14.9712 16L16 14.9712L11.6449 10.617C12.0506 10.1127 12.3769 9.55441 12.6202 8.94166C12.9214 8.18313 13.0697 7.37664 13.0697 6.52713Z" fill="#432C17"/>
+                    </svg>
+                  </span>
+                </span>
+              </fieldset>
+              </div>
+            {% endif %}
+            </div>
+          </form>
+          
+          <div class="results-meta" aria-live="polite">
+            <span class="results-count">{{ records|length }} Results</span>
+          </div>
+          
+          {# Cards container - 150px responsive gap above #}
+          <div class="cards-wrap row gy-6xl has-pagination {% if mode == 'carousel' %}is-carousel{% endif %}">
+            <div class="cards-grid"
+                style="{% if mode == 'pagination' %}--listing-cols: {{ grid_columns }};{% else %}--carousel-per-view: {{ carousel_items_per_view }};{% endif %}">
+              {% for item in records %}
+                {{ card_template(item, ns.filters) }}
+              {% endfor %}
+            </div>
+          </div>
+          
+          {# Pagination UI #}
+          {% if mode == 'pagination' %}
+          <nav aria-label="Pagination" class="pagination" style="display:none;">
+            <button type="button" class="pagination-prev-btn" aria-label="Previous page" disabled>
+              <span class="sr-only">Previous page</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <ul class="pagination-pages"></ul>
+            <button type="button" class="pagination-next-btn" aria-label="Next page">
+              <span class="sr-only">Next page</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </nav>
+          {% endif %}
+          
+          {# Carousel UI #}
+          {% if mode == 'carousel' %}
+          <div class="carousel-controls" {% if not carousel_show_arrows %}style="display:none;"{% endif %}>
+            <button type="button" class="carousel-prev-btn" aria-label="Previous">
+              <span class="sr-only">Previous</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button type="button" class="carousel-next-btn" aria-label="Next">
+              <span class="sr-only">Next</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <path d="M5.5 3.5L10 8l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="carousel-indicators" data-type="{{ carousel_indicators|escape }}"></div>
+          {% endif %}
+          
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    
+    {% require_css %}
+    <style>
+
+      .card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .card-link:hover {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .listing .listing-container {
+        width: 100%;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      
+      .filters-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        margin-block: 2.5rem;
+        box-sizing: border-box;
+      }
+      
+      .filters-form-row {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: clamp(12px, 2vw, 16px);
+      }
+      
+      .filters-row {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: clamp(12px, 2vw, 16px);
+        margin-left: 0;
+      }
+      
+      .filter-fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      
+      .filter-select {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        min-width: 100px;
+        width: auto;
+        height: clamp(30px, 8vw, 40px);
+        padding: 8px 32px 8px 10px;
+        background: #F7F3F2;
+        border: none;
+        border-radius: 0;
+        color: #432C17;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.48;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='5' viewBox='0 0 10 5'%3E%3Cpath fill='%23432C17' fill-opacity='0.5' d='M5 5L0 0h10L5 5z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 10px 5px;
+      }
+      
+      .filter-select:hover,
+      .filter-select:focus {
+        outline: none;
+        background-color: #efeae9;
+      }
+      
+      .search-bar-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 0;
+      }
+      
+      .search-bar-fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        margin-right: 0;
+      }
+      
+      .search-bar-inner {
+        display: inline-flex;
+        align-items: center;
+        position: relative;
+        background: #fff;
+        border: 1px solid rgba(67, 44, 23, 0.3);
+        border-radius: 0;
+        height: clamp(30px, 8vw, 40px);
+      }
+      
+      .search-bar-inner:focus-within {
+        border-color: rgba(67, 44, 23, 0.5);
+      }
+      
+      .filter-search-input {
+        width: min(180px, 50vw);
+        min-width: 140px;
+        height: 100%;
+        padding: 0 14px 0 14px;
+        padding-right: calc(clamp(10px, 2.5vw, 12px) + clamp(14px, 4vw, 16px) + 8px);
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        color: #432C17;
+        font-size: 14px;
+        box-sizing: border-box;
+      }
+      
+      .filter-search-input:focus {
+        outline: none;
+      }
+      
+      .search-bar-icon {
+        position: absolute;
+        right: clamp(10px, 2.5vw, 12px);
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(14px, 4vw, 16px);
+        height: clamp(14px, 4vw, 16px);
+        color: rgba(67, 44, 23, 0.7);
+        pointer-events: none;
+      }
+      
+      .search-bar-icon svg {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      
+      .filter-search-input::placeholder {
+        color: rgba(67, 44, 23, 0.7);
+      }
+      
+      .carousel-controls {
+        display: flex;
+        justify-content: flex-end;
+        gap: clamp(8px, 2vw, 12px);
+        margin-top: clamp(10px, 2vw, 16px);
+      }
+
+      .carousel-prev-btn,
+      .carousel-next-btn {
+        width: clamp(30px, 8vw, 40px);
+        height: clamp(30px, 8vw, 40px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: #F7F3F2;
+        color: rgba(67, 44, 23, 0.7);
+        cursor: pointer;
+      }
+
+      .carousel-prev-btn svg,
+      .carousel-next-btn svg {
+        width: clamp(14px, 4vw, 16px);
+        height: clamp(14px, 4vw, 16px);
+      }
+
+      .carousel-prev-btn:hover,
+      .carousel-next-btn:hover {
+        background: #efeae9;
+      }
+
+      .carousel-prev-btn:disabled,
+      .carousel-next-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      
+      .results-meta {
+        margin-left: 0;
+        margin-bottom: clamp(32px, 6vw, 60px);
+        margin-top: 0;
+        margin-right: 0;
+      }
+      
+      .results-count {
+        font-family: 'Untitled Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-style: normal;
+        font-weight: 400;
+      font-size: clamp(0.875rem, 1.8vw, 1rem);
+        line-height: 1.48;
+        letter-spacing: -0.01em;
+        color: #432C17;
+      }
+      
+      .cards-wrap {
+        margin-top: 0;
+      }
+      
+      .cards-grid {
+        --cards-gap: clamp(16px, 4vw, 24px);
+        display: grid;
+        column-gap: var(--cards-gap);
+        row-gap: clamp(32px, 6vw, 60px);
+      }
+      
+      .cards-wrap:not(.is-carousel) .cards-grid {
+        grid-template-columns: repeat(var(--listing-cols, 4), minmax(0, 1fr));
+      }
+      
+      .cards-wrap.is-carousel .cards-grid {
+        grid-auto-flow: column;
+        grid-auto-columns: calc((100% - (var(--cards-gap) * (var(--carousel-per-view, 4) - 1))) / var(--carousel-per-view, 4));
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 8px;
+        scrollbar-width: none;
+      }
+
+      .cards-wrap.is-carousel .cards-grid::-webkit-scrollbar {
+        display: none;
+      }
+      
+      .cards-wrap.is-carousel .card {
+        scroll-snap-align: start;
+      }
+      
+      .card-image {
+        position: relative;
+        margin-bottom: 0;
+        width: 100%;
+        max-width: 318.5px;
+        aspect-ratio: 318.5 / 424;
+        background: #756563;
+        overflow: hidden;
+      }
+
+      .card-image::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.15) 100%);
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      
+      .card-image-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        background: transparent;
+      }
+      
+      .card-image-placeholder {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #756563;
+      }
+      
+      .card-body {
+        margin-top: clamp(16px, 3vw, 24px);
+      }
+      
+      .card-name {
+        margin: 0 0 clamp(6px, 1.5vw, 8px);
+        font-weight: 700;
+        font-size: clamp(1rem, 2.2vw, 1.25rem);
+        line-height: 1.2;
+        color: #432C17;
+      }
+      
+      .card-designation {
+        margin: 0 0 4px;
+        font-size: clamp(0.875rem, 1.8vw, 1rem);
+        line-height: 1.4;
+        color: rgba(67, 44, 23, 0.7);
+      }
+      
+      .card-designation-tag {
+        display: inline;
+      }
+      
+      .card-meta {
+        margin-top: 4px;
+        font-size: clamp(0.8125rem, 1.8vw, 0.9375rem);
+        line-height: 1.4;
+        color: #374151;
+      }
+      
+      .card-meta-tag {
+        display: inline;
+      }
+      
+      .card-bio {
+        margin-top: 6px;
+      }
+      
+      .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: clamp(8px, 2vw, 12px);
+        margin: clamp(18px, 4vw, 28px) 0 0;
+        padding: 0;
+        border-top: 0;
+      }
+      
+      .pagination-pages {
+        list-style: none;
+        display: flex;
+        gap: clamp(6px, 1.5vw, 8px);
+        padding: 0;
+        margin: 0;
+      }
+      
+      .pagination-pages button {
+        width: clamp(30px, 8vw, 40px);
+        height: clamp(30px, 8vw, 40px);
+        border-radius: 0;
+        border: 0;
+        background: #F7F3F2;
+        color: rgba(67, 44, 23, 0.7);
+        cursor: pointer;
+        font-weight: 400;
+        font-size: 14px;
+        line-height: 1;
+      }
+      
+      .pagination-pages button[aria-current="page"] {
+        background: #efeae9;
+        color: #432C17;
+      }
+      
+      .pagination-prev-btn,
+      .pagination-next-btn {
+        width: clamp(30px, 8vw, 40px);
+        height: clamp(30px, 8vw, 40px);
+        border-radius: 0;
+        border: 0;
+        background: #F7F3F2;
+        color: rgba(67, 44, 23, 0.7);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+
+      .pagination-prev-btn svg,
+      .pagination-next-btn svg {
+        width: clamp(14px, 4vw, 16px);
+        height: clamp(14px, 4vw, 16px);
+      }
+
+      .pagination-prev-btn:hover,
+      .pagination-next-btn:hover {
+        background: #efeae9;
+      }
+      
+      .pagination-prev-btn:disabled,
+      .pagination-next-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      
+      .carousel-indicators {
+        margin-top: clamp(10px, 2vw, 14px);
+        display: flex;
+        justify-content: center;
+        gap: clamp(6px, 1.5vw, 8px);
+      }
+      
+      .carousel-indicators .carousel-indicator,
+      .carousel-indicators .carousel-dot,
+      .carousel-indicators .dot {
+        width: clamp(6px, 1.8vw, 8px);
+        height: clamp(6px, 1.8vw, 8px);
+        border-radius: 999px;
+        background: rgba(67, 44, 23, 0.25);
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      .carousel-indicators .carousel-indicator.is-number {
+        width: auto;
+        min-width: clamp(22px, 6vw, 28px);
+        height: clamp(22px, 6vw, 28px);
+        border-radius: 0;
+        background: #F7F3F2;
+        color: rgba(67, 44, 23, 0.7);
+        font-size: 12px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 6px;
+      }
+      
+      .carousel-indicators .carousel-indicator.is-active,
+      .carousel-indicators .carousel-dot.is-active,
+      .carousel-indicators .dot.active {
+        background: rgba(67, 44, 23, 0.7);
+      }
+
+      .carousel-indicators .carousel-indicator.is-number.is-active {
+        background: #efeae9;
+        color: #432C17;
+      }
+      
+      @media (min-width: 992px) {
+        .filters-form {
+          margin-block: 5rem;
+        }
+      }
+      
+      @media (max-width: 640px) {
+        .filters-row {
+          margin-left: 0;
+        }
+        .filter-select {
+          min-width: 100px;
+          width: auto;
+          max-width: 100%;
+        }
+        .search-bar-fieldset {
+          margin-right: 0;
+        }
+        .filter-search-input {
+          width: min(180px, calc(100vw - 32px));
+          min-width: 120px;
+        }
+        .cards-wrap:not(.is-carousel) .cards-grid {
+          grid-template-columns: 1fr;
+        }
+        
+        .card-meta-tag {
+          font-size: 11px;
+        }
+      }
+    </style>
+    {% end_require_css %}
+    
+    {% require_js %}
+    <script>
+    (function() {
+      function parseTokens(raw) {
+        if (raw == null || raw === "" || raw === "undefined") return [];
+        var s = String(raw).trim();
+        if (!s) return [];
+        
+        return s
+          .split(",")
+          .map(function(t) { return t.trim(); })
+          .filter(function(t) { return t !== "" && t !== "undefined"; });
+      }
+    
+      document.addEventListener("DOMContentLoaded", function() {
+        var moduleId = "{{ module_id }}";
+        var root = document.getElementById("taxonomy-listing-" + moduleId);
+        if (!root) {
+          console.error("Root element not found for module:", moduleId);
+          return;
+        }
+    
+        console.log("Taxonomy listing initialized for module:", moduleId);
+    
+        var mode = root.getAttribute("data-mode") || "pagination";
+        var itemsPerPage = parseInt(root.getAttribute("data-items-per-page") || "12", 10);
+    
+        var form = root.querySelector(".filters-form");
+        var searchInput = root.querySelector(".filter-search-input");
+        var resultCount = root.querySelector(".results-count");
+        var cardsWrap = root.querySelector(".cards-wrap");
+        var cardsInner = root.querySelector(".cards-grid");
+        var cards = Array.prototype.slice.call(root.querySelectorAll(".card"));
+
+        var filterSelects = Array.prototype.slice.call(root.querySelectorAll(".filter-select"));
+        console.log("Found", filterSelects.length, "filter selects");
+        console.log("Found", cards.length, "cards");
+
+      // Carousel UI (purely client-side scrolling)
+      var carouselPrevBtn = root.querySelector(".carousel-prev-btn");
+      var carouselNextBtn = root.querySelector(".carousel-next-btn");
+      var carouselIndicators = root.querySelector(".carousel-indicators");
+      var carouselPerView = parseInt(root.getAttribute("data-carousel-items-per-view") || "4", 10);
+
+      function getCarouselPages(visibleCount) {
+        var per = Math.max(1, carouselPerView || 1);
+        return Math.max(1, Math.ceil(visibleCount / per));
+      }
+
+      function setActiveCarouselDot(activeIndex) {
+        if (!carouselIndicators) return;
+        var indicators = Array.prototype.slice.call(carouselIndicators.querySelectorAll(".carousel-indicator"));
+        indicators.forEach(function(d, idx) {
+          if (idx === activeIndex) {
+            d.classList.add("is-active");
+            d.setAttribute("aria-current", "true");
+          } else {
+            d.classList.remove("is-active");
+            d.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      function renderCarouselIndicators(visibleCount) {
+        if (!carouselIndicators) return;
+        var type = carouselIndicators.getAttribute("data-type") || "dots";
+        if (type === "none") {
+          carouselIndicators.innerHTML = "";
+          return;
+        }
+        var pages = getCarouselPages(visibleCount);
+        carouselIndicators.innerHTML = "";
+        for (var i = 0; i < pages; i++) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "carousel-indicator" + (type === "numbers" ? " is-number" : " is-dot");
+          btn.setAttribute("aria-label", "Go to slide " + (i + 1));
+          if (type === "numbers") {
+            btn.textContent = String(i + 1);
+          }
+          (function(pageIndex) {
+            btn.addEventListener("click", function() {
+              if (!cardsInner) return;
+              cardsInner.scrollTo({ left: pageIndex * cardsInner.clientWidth, behavior: "smooth" });
+            });
+          })(i);
+          carouselIndicators.appendChild(btn);
+        }
+        setActiveCarouselDot(0);
+      }
+
+      function updateCarouselArrowState() {
+        if (!cardsInner) return;
+        var pages = getCarouselPages(cards.filter(function(c) { return c.style.display !== "none"; }).length);
+        if (pages <= 1) {
+          if (carouselPrevBtn) carouselPrevBtn.disabled = true;
+          if (carouselNextBtn) carouselNextBtn.disabled = true;
+          return;
+        }
+
+        var maxScroll = Math.max(0, cardsInner.scrollWidth - cardsInner.clientWidth);
+        var sl = cardsInner.scrollLeft;
+        if (carouselPrevBtn) carouselPrevBtn.disabled = sl <= 1;
+        if (carouselNextBtn) carouselNextBtn.disabled = sl >= (maxScroll - 1);
+      }
+
+      function initCarouselHandlers() {
+        if (!cardsInner) return;
+        if (carouselPrevBtn) {
+          carouselPrevBtn.addEventListener("click", function() {
+            cardsInner.scrollBy({ left: -cardsInner.clientWidth, behavior: "smooth" });
+          });
+        }
+        if (carouselNextBtn) {
+          carouselNextBtn.addEventListener("click", function() {
+            cardsInner.scrollBy({ left: cardsInner.clientWidth, behavior: "smooth" });
+          });
+        }
+        cardsInner.addEventListener("scroll", function() {
+          window.requestAnimationFrame(function() {
+            var idx = Math.round(cardsInner.scrollLeft / Math.max(1, cardsInner.clientWidth));
+            setActiveCarouselDot(idx);
+            updateCarouselArrowState();
+          });
+        }, { passive: true });
+      }
+    
+        // Debug first card
+        if (cards.length > 0) {
+          var firstCard = cards[0];
+          console.log("First card data attributes:");
+          for (var i = 0; i < firstCard.attributes.length; i++) {
+            var attr = firstCard.attributes[i];
+            if (attr.name.startsWith("data-tax-") || attr.name.startsWith("data-search-")) {
+              console.log("  ", attr.name, "=", attr.value);
+            }
+          }
+        }
+    
+        var searchConfig = {
+          search_in_name: {{ search_in_name|tojson }},
+          search_in_job_title: {{ search_in_job_title|tojson }},
+          search_in_location: {{ search_in_location|tojson }},
+          search_in_bio: {{ search_in_bio|tojson }},
+          search_in_email: {{ search_in_email|tojson }}
+        };
+    
+        var currentPage = 1;
+    
+        function cardMatchesSearch(card, term) {
+          if (!term) return true;
+          var t = term.toLowerCase();
+          
+          if (searchConfig.search_in_name) {
+            var name = (card.getAttribute("data-search-name") || "").toLowerCase();
+            if (name.includes(t)) return true;
+          }
+          if (searchConfig.search_in_job_title) {
+            var jobTitle = (card.getAttribute("data-search-job-title") || "").toLowerCase();
+            if (jobTitle.includes(t)) return true;
+          }
+          if (searchConfig.search_in_location) {
+            var location = (card.getAttribute("data-search-location") || "").toLowerCase();
+            if (location.includes(t)) return true;
+          }
+          if (searchConfig.search_in_bio) {
+            var bio = (card.getAttribute("data-search-bio") || "").toLowerCase();
+            if (bio.includes(t)) return true;
+          }
+          if (searchConfig.search_in_email) {
+            var email = (card.getAttribute("data-search-email") || "").toLowerCase();
+            if (email.includes(t)) return true;
+          }
+          return false;
+        }
+    
+        function cardMatchesFilters(card) {
+          for (var i = 0; i < filterSelects.length; i++) {
+            var sel = filterSelects[i];
+            var slug = sel.getAttribute("data-filter-slug");
+            var chosen = sel.value;
+            
+            if (!slug || !chosen || chosen === "all") {
+              continue;
+            }
+            
+            var dataAttrName = "data-tax-" + slug;
+            var raw = card.getAttribute(dataAttrName);
+            
+            // If card doesn't have this data attribute at all
+            if (raw === null || raw === "" || raw === "undefined") {
+              return false;
+            }
+            
+            // Check if the selected value exists in the comma-separated list
+            var tokens = raw.toLowerCase().split(", ");
+            var chosenLower = chosen.toLowerCase();
+            
+            if (tokens.indexOf(chosenLower) === -1) {
+              return false;
+            }
+          }
+          return true;
+        }
+    
+        function getMatchingCards() {
+          var searchTerm = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase().trim();
+          console.log("Search term:", searchTerm || "(empty)");
+          
+          var matching = cards.filter(function(card) {
+            var matchesSearch = cardMatchesSearch(card, searchTerm);
+            var matchesFilters = cardMatchesFilters(card);
+            return matchesSearch && matchesFilters;
+          });
+          
+          console.log("Total matching cards:", matching.length, "out of", cards.length);
+          return matching;
+        }
+    
+        function renderPagination(totalItems) {
+          var pagination = root.querySelector(".pagination");
+          if (!pagination) return;
+
+          var prevBtn = pagination.querySelector(".pagination-prev-btn");
+          var nextBtn = pagination.querySelector(".pagination-next-btn");
+          var pagesUl = pagination.querySelector(".pagination-pages");
+          if (!prevBtn || !nextBtn || !pagesUl) return;
+    
+          var totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+          if (currentPage > totalPages) currentPage = totalPages;
+    
+          if (totalItems <= itemsPerPage) {
+            pagination.style.display = "none";
+            return;
+          }
+          pagination.style.display = "flex";
+    
+          pagesUl.innerHTML = "";
+          for (var i = 1; i <= totalPages; i++) {
+            var li = document.createElement("li");
+            li.className = "pagination-page-item";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = String(i);
+            if (i === currentPage) btn.setAttribute("aria-current", "page");
+            (function(pageNo) {
+              btn.addEventListener("click", function() {
+                currentPage = pageNo;
+                update();
+              });
+            })(i);
+            li.appendChild(btn);
+            pagesUl.appendChild(li);
+          }
+    
+          prevBtn.disabled = currentPage === 1;
+          nextBtn.disabled = currentPage === totalPages;
+    
+          prevBtn.onclick = function() {
+            if (currentPage > 1) {
+              currentPage--;
+              update();
+            }
+          };
+          nextBtn.onclick = function() {
+            if (currentPage < totalPages) {
+              currentPage++;
+              update();
+            }
+          };
+        }
+    
+        function getCardWrapper(card) {
+          return card.closest && card.closest(".card-link") ? card.closest(".card-link") : card;
+        }
+    
+        function update() {
+          console.log("=== UPDATE FUNCTION CALLED ===");
+          var matching = getMatchingCards();
+    
+          // Hide all cards (hide wrapper so grid reflows: .card-link or .card)
+          cards.forEach(function(c) {
+            var w = getCardWrapper(c);
+            w.style.display = "none";
+          });
+    
+          if (mode === "pagination") {
+            var totalPages = Math.max(1, Math.ceil(matching.length / itemsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+            var start = (currentPage - 1) * itemsPerPage;
+            var end = Math.min(start + itemsPerPage, matching.length);
+            
+            for (var i = start; i < end && i < matching.length; i++) {
+              getCardWrapper(matching[i]).style.display = "";
+            }
+            
+            renderPagination(matching.length);
+            if (resultCount) {
+              resultCount.textContent = matching.length + " Results";
+            }
+          } else {
+            matching.forEach(function(card) {
+              getCardWrapper(card).style.display = "";
+            });
+            if (resultCount) {
+              resultCount.textContent = matching.length + " Results";
+            }
+            if (cardsInner) cardsInner.scrollLeft = 0;
+            renderCarouselIndicators(matching.length);
+            updateCarouselArrowState();
+          }
+          
+          console.log("Update complete. Showing", matching.length, "cards");
+        }
+    
+        // Event Listeners
+        if (form) {
+          form.addEventListener("submit", function(e) {
+            console.log("Form submitted");
+            e.preventDefault();
+            currentPage = 1;
+            update();
+          });
+        }
+    
+        if (searchInput) {
+          var searchTimeout;
+          function runSearchUpdate() {
+            window.clearTimeout(searchTimeout);
+            searchTimeout = window.setTimeout(function() {
+              currentPage = 1;
+              update();
+            }, 200);
+          }
+          searchInput.addEventListener("input", runSearchUpdate);
+          searchInput.addEventListener("keyup", runSearchUpdate);
+          searchInput.addEventListener("paste", runSearchUpdate);
+        }
+    
+        function sizeFilterSelect(sel) {
+          var opt = sel.options[sel.selectedIndex];
+          if (!opt) return;
+          var cs = window.getComputedStyle(sel);
+          var ruler = document.createElement("span");
+          ruler.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none;";
+          ruler.style.font = cs.font;
+          ruler.textContent = opt.textContent || opt.text;
+          document.body.appendChild(ruler);
+          var textW = ruler.offsetWidth;
+          document.body.removeChild(ruler);
+          var totalW = textW + 42;
+          sel.style.width = Math.max(100, Math.min(totalW, (root && root.offsetWidth ? root.offsetWidth : 9999) - 40)) + "px";
+        }
+    
+        filterSelects.forEach(function(sel) {
+          sel.addEventListener("change", function() {
+            if (this.value && this.value !== "all") {
+              sizeFilterSelect(this);
+            } else {
+              // Back to CSS-driven sizing for default option
+              this.style.width = "";
+            }
+            console.log("Filter select changed:", this.name, "value:", this.value);
+            currentPage = 1;
+            update();
+          });
+        });
+    
+        // Initial update
+        console.log("Initial update...");
+      if (mode === "carousel") {
+        initCarouselHandlers();
+      }
+        update();
+      });
+    })();
+    </script>
+    {% end_require_js %}  

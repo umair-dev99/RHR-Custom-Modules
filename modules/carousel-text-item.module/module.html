@@ -1,0 +1,67 @@
+<!--
+    templateType: module
+    label: Dynamic Column Row
+    isAvailableForNewContent: true
+-->
+{% set column_items = module.columns_group %}
+
+{% macro column_item(item, index) %}
+    <div class="column-item flex flex-col items-start px-3 sm:px-4 gap-2 sm:gap-3 opacity-70 border-l border-white relative w-full sm:w-auto min-w-0">
+        <div class="flex flex-row items-center gap-3 sm:gap-4 w-full min-w-0">
+            <div class="column-number untitled-serif text-white flex items-center text-3xl sm:text-4xl lg:text-5xl leading-none tracking-tight flex-shrink-0">
+                {{ item.column_number|default("0" ~ (index + 1)) }}
+            </div>
+            <div class="column-text untitled-sans text-white text-base sm:text-lg leading-tight tracking-tight min-w-0 flex-1 overflow-hidden">
+                {{ item.column_text }}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+<div class="dynamic-columns-module w-full overflow-hidden">
+    {% if column_items %}
+        <div class="columns-container flex flex-wrap justify-start items-start w-full gap-y-4 sm:gap-y-6 relative">
+            {% for item in column_items %}
+                {{ column_item(item, loop.index0) }}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-columns-message text-center py-8 text-gray-500">
+            No columns added yet. Click 'Add item' in the editor to create columns.
+        </div>
+    {% endif %}
+</div>
+
+{% require_css %}
+<style>
+    .untitled-serif { font-family: 'Untitled Serif', serif; font-weight: 400; }
+    .untitled-sans { font-family: 'Untitled Sans', sans-serif; font-weight: 400; }
+    
+    .dynamic-columns-module .column-item {
+        box-sizing: border-box;
+        max-width: 100%;
+    }
+    
+    .dynamic-columns-module .column-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    
+    /* Responsive: mobile first, then sm, md, lg, xl */
+    @media (max-width: 639px) {
+        .dynamic-columns-module .columns-container { flex-direction: column; }
+        .dynamic-columns-module .column-item { width: 100%; min-height: auto; }
+    }
+    
+    @media (min-width: 640px) {
+        .dynamic-columns-module .column-item { width: 100%; max-width: 322px; }
+    }
+    
+    @media (min-width: 1024px) {
+        .dynamic-columns-module .column-item { max-width: 322px; }
+    }
+</style>
+{% end_require_css %}

@@ -1,0 +1,26 @@
+{# macros.html #}
+{% macro country_flag(country_code) %}
+{% if country_code == 'US' %}
+🇺🇸
+{% elif country_code == 'GB' or country_code == 'UK' %}
+🇬🇧
+{% elif country_code == 'IN' %}
+🇮🇳
+{% elif country_code == 'CA' %}
+🇨🇦
+{% elif country_code == 'AU' %}
+🇦🇺
+{% elif country_code == 'DE' %}
+🇩🇪
+{% elif country_code == 'FR' %}
+🇫🇷
+{% elif country_code == 'ES' %}
+🇪🇸
+{% elif country_code == 'JP' %}
+🇯🇵
+{% elif country_code == 'CN' %}
+🇨🇳
+{% else %}
+🌐
+{% endif %}
+{% endmacro %}

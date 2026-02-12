@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joanna Starek - Senior Partner</title>
+  <style>
+    /* Hero Container */
+    .hero {
+      position: relative;
+      width: 1440px;
+      height: 600px;
+      background: radial-gradient(68.2% 392.83% at 68.2% 54.15%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.5) 100%), 
+                  radial-gradient(70.9% 408.41% at 70.9% 59.25%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.8) 100%), 
+                  #392F2E;
+      background-blend-mode: normal, multiply, normal;
+      font-family: 'Untitled Sans', sans-serif;
+      overflow: hidden;
+    }
+
+    /* Background Pattern Grid */
+    .background-pattern {
+      position: absolute;
+      width: 100%;
+      height: 900px;
+      left: 0;
+      top: 0;
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    /* Pattern Section Container */
+    .pattern-section {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Pattern Group - Creates the grid structure */
+    .pattern-group {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Individual pattern dots/lines */
+    .pattern-dot {
+      position: absolute;
+      border: 1px solid #D8C6C4;
+      width: 0;
+      height: 0;
+    }
+
+    /* Content Container */
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding-left: 40px;
+      color: #F7F3F2;
+    }
+
+    /* Breadcrumb Navigation */
+    .breadcrumb {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      padding: 0;
+      gap: 12px;
+      position: absolute;
+      width: 178px;
+      height: 21px;
+      left: 48px;
+      top: 24px;
+      opacity: 0.8;
+    }
+
+    .breadcrumb-item {
+      font-family: 'Untitled Sans';
+      font-style: normal;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 21px;
+      color: #FFFFFF;
+    }
+
+    .breadcrumb-divider {
+      font-family: 'Untitled Sans';
+      font-style: normal;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 21px;
+      color: #FFFFFF;
+    }
+
+    /* Name and Title Section */
+    .hero-text-section {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0px;
+      gap: 16px;
+      position: absolute;
+      width: 553px;
+      height: 115px;
+      left: 40px;
+      top: 238px;
+    }
+
+    .hero-name {
+      width: 552.32px;
+      height: 69px;
+      font-family: 'Untitled Serif', serif;
+      font-style: normal;
+      font-weight: 500;
+      font-size: 56px;
+      line-height: 69px;
+      letter-spacing: -0.01em;
+      color: #F7F3F2;
+      margin: 0;
+    }
+
+    .hero-title {
+      width: 553px;
+      height: 30px;
+      font-family: 'Untitled Sans';
+      font-style: normal;
+      font-weight: 400;
+      font-size: 24px;
+      line-height: 30px;
+      letter-spacing: -0.25px;
+      color: #F7F3F2;
+      margin: 0;
+    }
+
+    /* Location Section */
+    .location-section {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      padding: 0px;
+      gap: 12px;
+      position: absolute;
+      width: 144px;
+      height: 22px;
+      left: 43px;
+      top: 417px;
+    }
+
+    .location-icon {
+      width: 11px;
+      height: 16px;
+      background: #FFFFFF;
+    }
+
+    .location-text {
+      width: 121px;
+      height: 22px;
+      font-family: 'Untitled Sans';
+      font-style: normal;
+      font-weight: 400;
+      font-size: 18px;
+      line-height: 22px;
+      letter-spacing: -0.25px;
+      color: #F7F3F2;
+      margin: 0;
+    }
+
+    /* Social & Contact Section */
+    .social-links {
+      position: absolute;
+      left: 40px;
+      top: 509px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .social-link {
+      width: 48px;
+      height: 48px;
+      background: #432C17;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .social-icon {
+      width: 20.68px;
+      height: 20.68px;
+      background: #FFFFFF;
+    }
+
+    .email-link {
+      width: 48px;
+      height: 48px;
+      background: #432C17;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .email-icon {
+      width: 25px;
+      height: 18px;
+      background: #FFFFFF;
+      border: 1px solid #FFFFFF;
+    }
+
+    /* Hero Image */
+    .hero-image-container {
+      position: absolute;
+      width: 867.95px;
+      height: 632px;
+      left: 628px;
+      top: -32px;
+    }
+
+    .hero-image {
+      position: absolute;
+      width: 849.83px;
+      height: 566.84px;
+      left: -26.33px;
+      top: 65.31px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), 
+                  url('path-to-image.jpg') center/cover;
+    }
+
+    /* Hidden breadcrumb items */
+    .breadcrumb-item-hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <!-- Background Pattern Grid Structure -->
+    <div class="background-pattern">
+      
+      <!-- Main Pattern Container -->
+      <div class="pattern-section" style="left: 0%; right: -7.82%; top: 0%; bottom: -50%;">
+        
+        <!-- Row 1 - Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 0%; bottom: -50%;">
+          
+          <!-- Column 1 Pattern Set -->
+          <div class="pattern-group" style="left: 0%; right: 71.72%; top: 0%; bottom: 87.12%;">
+            <!-- Group of pattern dots at specific positions -->
+            <div class="pattern-dot" style="left: 10.34%; right: 88.37%; top: 3.58%; bottom: 96.42%;"></div>
+            <div class="pattern-dot" style="left: 8.65%; right: 90.05%; top: 3.58%; bottom: 96.42%;"></div>
+            <div class="pattern-dot" style="left: 6.61%; right: 92.74%; top: 3.58%; bottom: 96.42%;"></div>
+            <div class="pattern-dot" style="left: 7.63%; right: 91.72%; top: 3.58%; bottom: 96.42%;"></div>
+            <div class="pattern-dot" style="left: 7.45%; right: 92.55%; top: 1.56%; bottom: 96.88%;"></div>
+            <div class="pattern-dot" style="left: 7.45%; right: 92.55%; top: 4.04%; bottom: 94.39%;"></div>
+            <div class="pattern-dot" style="left: 5.91%; right: 94.09%; top: 4.04%; bottom: 95.18%;"></div>
+            <div class="pattern-dot" style="left: 5.91%; right: 94.09%; top: 2.34%; bottom: 96.88%;"></div>
+            <div class="pattern-dot" style="left: 10.14%; right: 89.86%; top: 4.04%; bottom: 92.84%;"></div>
+            <div class="pattern-dot" style="left: 10.14%; right: 89.86%; top: 0%; bottom: 96.88%;"></div>
+            <div class="pattern-dot" style="left: 5.39%; right: 94.29%; top: 3.58%; bottom: 96.42%;"></div>
+            <div class="pattern-dot" style="left: 6.1%; right: 93.57%; top: 3.58%; bottom: 96.42%;"></div>
+            <!-- Continue with remaining pattern dots from the original structure... -->
+          </div>
+          
+          <!-- Column 2 Pattern Set -->
+          <div class="pattern-group" style="left: 15.22%; right: 71.72%; top: 0%; bottom: 87.12%;">
+            <!-- Additional pattern dots for column 2 -->
+          </div>
+          
+          <!-- Column 3 Pattern Set -->
+          <div class="pattern-group" style="left: 28.46%; right: 45.25%; top: 0%; bottom: 87.12%;">
+            <!-- Additional pattern dots for column 3 -->
+          </div>
+          
+        </div>
+        
+        <!-- Row 2 Pattern Groups (same structure, different top/bottom percentages) -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 11.43%; bottom: 75.7%;">
+          <!-- Pattern dots at y-offset positions -->
+        </div>
+        
+        <!-- Row 3 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 22.86%; bottom: 64.27%;"></div>
+        
+        <!-- Row 4 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 34.28%; bottom: 52.84%;"></div>
+        
+        <!-- Row 5 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 45.71%; bottom: 41.41%;"></div>
+        
+        <!-- Row 6 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 57.14%; bottom: 29.99%;"></div>
+        
+        <!-- Row 7 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 68.57%; bottom: 18.56%;"></div>
+        
+        <!-- Row 8 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 79.99%; bottom: 7.13%;"></div>
+        
+        <!-- Row 9 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 91.42%; bottom: -4.29%;"></div>
+        
+        <!-- Row 10 Pattern Groups -->
+        <div class="pattern-group" style="left: 0%; right: 45.25%; top: 102.85%; bottom: -15.72%;"></div>
+        
+        <!-- Right side pattern sections (55.06% offset) -->
+        <div class="pattern-group" style="left: 55.06%; right: -7.82%; top: 0%; bottom: -50%;">
+          
+          <!-- Right Column 1 Pattern Set -->
+          <div class="pattern-group" style="left: 55.06%; right: 18.65%; top: 0%; bottom: 87.12%;">
+            <!-- Pattern dots for right side column 1 -->
+          </div>
+          
+          <!-- Right Column 2 Pattern Set -->
+          <div class="pattern-group" style="left: 81.53%; right: -7.82%; top: 0%; bottom: 87.12%;">
+            <!-- Pattern dots for right side column 2 -->
+          </div>
+          
+        </div>
+        
+        <!-- Repeat all rows for right side pattern sections -->
+        
+      </div>
+    </div>
+
+    <!-- Hero Content -->
+    <div class="hero-content">
+      
+      <!-- Breadcrumb Navigation -->
+      <div class="breadcrumb">
+        <span class="breadcrumb-item">Our People</span>
+        <span class="breadcrumb-divider">/</span>
+        <span class="breadcrumb-item">Lorem ipsum</span>
+        <span class="breadcrumb-divider breadcrumb-item-hidden">/</span>
+        <span class="breadcrumb-item breadcrumb-item-hidden">Board Evaluations</span>
+      </div>
+
+      <!-- Name and Title -->
+      <div class="hero-text-section">
+        <h1 class="hero-name">Joanna Starek, PhD.</h1>
+        <p class="hero-title">Senior Partner and Chief Commercial Officer</p>
+      </div>
+
+      <!-- Location -->
+      <div class="location-section">
+        <div class="location-icon"></div>
+        <p class="location-text">North America</p>
+      </div>
+
+      <!-- Social Links -->
+      <div class="social-links">
+        <div class="social-link">
+          <div class="social-icon"></div>
+        </div>
+        <div class="email-link">
+          <div class="email-icon"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Hero Image -->
+    <div class="hero-image-container">
+      <div class="hero-image"></div>
+    </div>
+
+  </div>
+</body>
+</html>

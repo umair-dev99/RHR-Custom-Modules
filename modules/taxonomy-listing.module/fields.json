@@ -1,0 +1,172 @@
+[
+  {
+    "name": "records_table",
+    "label": "Select HubDB Records Table",
+    "type": "hubdbtable",
+    "tab": "CONTENT",
+    "default": "",
+    "help_text": "This is the main table that contains the listing cards (e.g., people).",
+    "required": true
+  },
+  {
+    "type": "group",
+    "name": "taxonomy_filters",
+    "label": "Filters",
+    "tab": "CONTENT",
+    "expanded": true,
+    "help_text": "Add filters. Each filter connects a HubDB table to a column in your main table.",
+    "occurrence": {
+      "min": 0,
+      "max": 50,
+      "default": 1
+    },
+    "children": [
+      {
+        "name": "table",
+        "label": "Filter by HubDB Table",
+        "type": "hubdbtable",
+        "default": "",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "name": "search_settings",
+    "label": "Search",
+    "tab": "CONTENT",
+    "expanded": true,
+    "children": [
+      {
+        "name": "search_placeholder",
+        "label": "Search Placeholder",
+        "type": "text",
+        "default": "Search"
+      },
+      { "name": "search_in_name", "label": "Name", "type": "boolean", "default": true },
+      { "name": "search_in_job_title", "label": "Designation", "type": "boolean", "default": true },
+      { "name": "search_in_location", "label": "Location", "type": "boolean", "default": false },
+      { "name": "search_in_email", "label": "Email", "type": "boolean", "default": false },
+      { "name": "search_in_bio", "label": "Description", "type": "boolean", "default": false }
+    ]
+  },
+  {
+    "type": "group",
+    "name": "column_visibility",
+    "label": "Show|Hide Content",
+    "tab": "CONTENT",
+    "expanded": true,
+    "children": [
+      { "name": "show_image", "label": "Image", "type": "boolean", "default": true },
+      { "name": "show_name", "label": "Name", "type": "boolean", "default": true },
+      { "name": "show_job_title", "label": "Designation", "type": "boolean", "default": true },
+      { "name": "show_department", "label": "Department", "type": "boolean", "default": false },
+      { "name": "show_location", "label": "Location", "type": "boolean", "default": false },
+      { "name": "show_email", "label": "Email", "type": "boolean", "default": false },
+      { "name": "show_bio", "label": "Biography", "type": "boolean", "default": false }
+    ]
+  },
+  {
+    "type": "group",
+    "name": "style",
+    "label": "Style",
+    "expanded": true,
+    "tab": "STYLE",
+    "children": [
+      {
+        "type": "group",
+        "name": "display_mode",
+        "label": "Display Mode",
+        "expanded": true,
+        "children": [
+          {
+            "name": "mode",
+            "label": "Mode",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              ["pagination", "Pagination"],
+              ["carousel", "Carousel"]
+            ],
+            "default": "pagination"
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "name": "grid_settings",
+        "label": "Pagination Settings",
+        "expanded": true,
+        "visibility": {
+          "controlling_field_path": "style.display_mode.mode",
+          "controlling_value_regex": "pagination",
+          "operator": "EQUAL"
+        },
+        "children": [
+          {
+            "name": "grid_columns",
+            "label": "Grid Columns",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              ["2", "2 Columns"],
+              ["3", "3 Columns"],
+              ["4", "4 Columns"],
+              ["5", "5 Columns"],
+              ["6", "6 Columns"]
+            ],
+            "default": "4"
+          },
+          {
+            "name": "rows_per_page",
+            "label": "Rows per page",
+            "type": "number",
+            "default": 3,
+            "min": 1,
+            "max": 50,
+            "help_text": "Items per page = columns × rows per page."
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "name": "carousel_settings",
+        "label": "Carousel Settings",
+        "expanded": true,
+        "visibility": {
+          "controlling_field_path": "style.display_mode.mode",
+          "controlling_value_regex": "carousel",
+          "operator": "EQUAL"
+        },
+        "children": [
+          {
+            "name": "items_per_view",
+            "label": "Items per view",
+            "type": "number",
+            "default": 4,
+            "min": 1,
+            "max": 10
+          },
+          {
+            "name": "show_arrows",
+            "label": "Carousel Arrows",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "name": "indicators",
+            "label": "Indicators",
+            "type": "choice",
+            "display": "select",
+            "choices": [
+              ["dots", "Dots"],
+              ["numbers", "Numbers"],
+              ["none", "Hide Both"]
+            ],
+            "default": "dots"
+          }
+        ]
+      }
+    ]
+  }
+]

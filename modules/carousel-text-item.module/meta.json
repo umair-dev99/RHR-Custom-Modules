@@ -1,0 +1,11 @@
+{
+  "label": "Carousel Text Item",
+  "is_available_for_new_content": true,
+  "global": false,
+  "host_template_types": ["PAGE", "BLOG_POST"],
+  "content_types": ["LANDING_PAGE", "SITE_PAGE", "BLOG_POST"],
+  "categories": ["FUNCTIONALITY"],
+  "icon": "streamline-regular/31-media/Media/carousel.svg",
+  "responsive_columns": 12,
+  "max_columns": 12
+}

@@ -1,0 +1,269 @@
+/* =========================
+   HubSpot Brand Settings Integration
+========================= */
+
+/* HubSpot Brand Color Variables */
+:root {
+  /* Primary HubSpot Colors */
+  --hubspot-orange: #FF5C35;
+  --hubspot-dark-blue: #33475B;
+  --hubspot-light-blue: #00A4BD;
+  --hubspot-green: #00BDA5;
+  
+  /* Neutrals */
+  --hubspot-white: #FFFFFF;
+  --hubspot-off-white: #FFF8F0;
+  --hubspot-light-gray: #F5F8FA;
+  --hubspot-gray: #7C98B6;
+  --hubspot-dark-gray: #4A5B6E;
+  
+  /* Semantic Variables - Using HubSpot colors */
+  --color-primary: {{ brand_settings.primaryColor.hex|default('var(--hubspot-orange)') }};
+  --color-secondary: {{ brand_settings.secondaryColor.hex|default('var(--hubspot-dark-blue)') }};
+  --color-footer: {{ brand_settings.accentColor3.hex|default('var(--hubspot-light-blue)') }};
+  --color-text: {{ brand_settings.accentColor1.hex|default('var(--hubspot-dark-blue)') }};
+  --color-text-light: var(--hubspot-white);
+  --color-background: var(--hubspot-white);
+  --color-background-light: var(--hubspot-off-white);
+  --color-border: rgba(255, 92, 53, 0.2);
+  --color-accent: var(--hubspot-light-blue);
+  --color-success: var(--hubspot-green);
+}
+
+/* HubSpot Font Loading */
+{% if brand_settings.primaryFont %}
+/* Load Primary Font from Google Fonts if available */
+@import url('https://fonts.googleapis.com/css2?family={{ brand_settings.primaryFont.font|urlencode }}&display=swap');
+{% endif %}
+
+{% if brand_settings.bodyFont %}
+/* Load Body Font from Google Fonts if available */
+@import url('https://fonts.googleapis.com/css2?family={{ brand_settings.bodyFont.font|urlencode }}&display=swap');
+{% endif %}
+
+/* =========================
+   Base Styles with HubSpot Brand Fonts
+========================= */
+
+body {
+  {% if brand_settings.bodyFont and brand_settings.bodyFont.font %}
+    font-family: '{{ brand_settings.bodyFont.font }}', system-ui, sans-serif;
+  {% else %}
+    font-family: "Equitan Sans", system-ui, sans-serif;
+  {% endif %}
+  color: var(--color-text);
+  background-color: var(--color-background);
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 0;
+  padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  {% if brand_settings.primaryFont and brand_settings.primaryFont.font %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% elif brand_settings.headingFont and brand_settings.headingFont.font %}
+    font-family: '{{ brand_settings.headingFont.font }}', serif;
+  {% else %}
+    font-family: "Baskerville No 1 SB", serif;
+  {% endif %}
+  color: var(--color-text);
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 0;
+}
+
+/* Headings with brand settings */
+h1 {
+  font-size: 2.25rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+@media (min-width: 768px) {
+  h1 {
+    font-size: 3rem;
+  }
+}
+
+h2 {
+  font-size: 1.875rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+@media (min-width: 768px) {
+  h2 {
+    font-size: 2.25rem;
+  }
+}
+
+h3 {
+  font-size: 1.5rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+@media (min-width: 768px) {
+  h3 {
+    font-size: 1.875rem;
+  }
+}
+
+h4 {
+  font-size: 1.25rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+@media (min-width: 768px) {
+  h4 {
+    font-size: 1.5rem;
+  }
+}
+
+h5 {
+  font-size: 1.125rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+
+h6 {
+  font-size: 1rem;
+  {% if brand_settings.primaryFont %}
+    font-family: '{{ brand_settings.primaryFont.font }}', serif;
+  {% endif %}
+}
+
+
+/* =========================
+   Utility Classes
+========================= */
+
+/* Brand color utilities */
+.text-brand-primary { color: var(--color-primary) !important; }
+.bg-brand-primary { background-color: var(--color-primary) !important; }
+.border-brand-primary { border-color: var(--color-primary) !important; }
+
+.text-brand-secondary { color: var(--color-secondary) !important; }
+.bg-brand-secondary { background-color: var(--color-secondary) !important; }
+.border-brand-secondary { border-color: var(--color-secondary) !important; }
+
+.text-brand-accent { color: var(--hubspot-light-blue) !important; }
+.bg-brand-accent { background-color: var(--hubspot-light-blue) !important; }
+.border-brand-accent { border-color: var(--hubspot-light-blue) !important; }
+
+/* Responsive tweaks */
+@media (max-width: 767px) {
+  #mainHeader .container {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}
+
+/* Fix for HubSpot modules */
+.hs_cos_wrapper_type_menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* =========================
+   Font Fallbacks (for reference)
+========================= */
+
+/* These are fallbacks that will be used if brand fonts are not set */
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Regular.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Regular.woff")
+      format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Medium.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Medium.woff")
+      format("woff");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-SemiBold.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-SemiBold.woff")
+      format("woff");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Baskerville No 1 SB";
+  src: url("https://cdn.jsdelivr.net/npm/@typopro/web-baskerville@3.7.5/TypoPRO-BaskervilleNo1SB.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* =========================
+   HubSpot DND layout (sections, rows, columns)
+   Ensures content inside dnd_area displays
+========================= */
+.container-fluid {
+  width: 100%;
+  max-width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+.row-fluid-wrapper {
+  width: 100%;
+}
+.row-fluid {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-left: -0.5rem;
+  margin-right: -0.5rem;
+}
+.row-fluid .widget-span,
+.row-fluid [class*="span"] {
+  min-height: 1px;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  box-sizing: border-box;
+}
+@media (min-width: 768px) {
+  .row-fluid {
+    flex-wrap: nowrap;
+  }
+  .row-fluid .span12, .row-fluid [data-w="12"] { width: 100%; flex: 0 0 100%; }
+  .row-fluid .span6,  .row-fluid [data-w="6"]  { width: 50%;   flex: 0 0 50%; }
+  .row-fluid .span4,  .row-fluid [data-w="4"]  { width: 33.333%; flex: 0 0 33.333%; }
+  .row-fluid .span3,  .row-fluid [data-w="3"]  { width: 25%;   flex: 0 0 25%; }
+  .row-fluid .span8,  .row-fluid [data-w="8"]  { width: 66.666%; flex: 0 0 66.666%; }
+}
+@media (max-width: 767px) {
+  .row-fluid .widget-span,
+  .row-fluid [class*="span"] {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+}
+.dnd-section {
+  width: 100%;
+}
+.dnd-column {
+  width: 100%;
+}

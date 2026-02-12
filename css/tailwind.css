@@ -1,0 +1,173 @@
+/* Tailwind CSS Base */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom Components */
+@layer components {
+  .btn-primary {
+    @apply bg-[#FF463A] text-white px-6 py-3 rounded-md font-medium transition-all duration-300 hover:bg-[#D6372C];
+  }
+
+  .btn-secondary {
+    @apply bg-[#392F2E] text-white px-6 py-3 rounded-md font-medium transition-all duration-300 hover:bg-[#2a2322];
+  }
+
+  .container-main {
+    @apply max-w-[1200px] mx-auto px-5;
+  }
+}
+
+/* =========================
+   Fonts
+========================= */
+
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Regular.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Regular.woff")
+      format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Medium.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-Medium.woff")
+      format("woff");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Equitan Sans";
+  src:
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-SemiBold.woff2")
+      format("woff2"),
+    url("https://indiantypefoundry.com/fonts/equitan-sans/EquitanSans-SemiBold.woff")
+      format("woff");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Baskerville No 1 SB";
+  src: url("https://cdn.jsdelivr.net/npm/@typopro/web-baskerville@3.7.5/TypoPRO-BaskervilleNo1SB.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* =========================
+   Base Styles (Global)
+========================= */
+
+@layer base {
+  body {
+    @apply font-text text-text bg-background text-base leading-relaxed m-0 p-0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading text-heading font-semibold leading-snug mt-0;
+  }
+
+  h1 {
+    @apply text-4xl md:text-5xl;
+  }
+  h2 {
+    @apply text-3xl md:text-4xl;
+  }
+  h3 {
+    @apply text-2xl md:text-3xl;
+  }
+  h4 {
+    @apply text-xl md:text-2xl;
+  }
+  h5 {
+    @apply text-lg;
+  }
+  h6 {
+    @apply text-base;
+  }
+
+  a {
+    @apply text-link transition-colors duration-300;
+  }
+
+  a:hover {
+    @apply text-linkhover;
+  }
+}
+@layer components {
+  .dropdown-panel {
+    @apply bg-umber/95 backdrop-blur-md shadow-xl rounded;
+  }
+
+  .dropdown-link {
+    @apply font-text text-white/85 text-sm transition-all duration-200;
+  }
+
+  .dropdown-link:hover {
+    @apply text-white bg-white/10;
+  }
+
+  .header-visible {
+    @apply translate-y-0 opacity-100;
+  }
+
+  .header-hidden {
+    @apply -translate-y-full opacity-0;
+  }
+
+  .scrolled {
+    @apply shadow-lg;
+  }
+}
+
+@layer components {
+  /* Newsletter */
+  .newsletter-form form {
+    @apply flex flex-col sm:flex-row gap-3 w-full;
+  }
+
+  .newsletter-form .hs_email {
+    @apply flex-1;
+  }
+
+  .newsletter-form input[type="email"] {
+    @apply w-full h-[45px] bg-white/10 border border-white/20
+           rounded px-4 text-white text-sm
+           placeholder-white/60 focus:outline-none;
+  }
+
+  .newsletter-form input[type="submit"],
+  .newsletter-form .hs-button {
+    @apply h-[45px] px-6 bg-primary text-white text-sm font-medium
+           rounded cursor-pointer transition-colors
+           hover:bg-primary/90;
+  }
+
+  /* Social Icons */
+  .social-icons .hs_cos_wrapper_type_social_follow {
+    @apply flex items-center gap-4;
+  }
+
+  .social-icons a {
+    @apply flex items-center justify-center w-4 h-4
+           opacity-80 transition-opacity hover:opacity-100;
+  }
+
+  .social-icons svg {
+    @apply w-4 h-4;
+  }
+}

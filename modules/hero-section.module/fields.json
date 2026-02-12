@@ -1,0 +1,73 @@
+[
+    {
+        "label": "Hero Background",
+        "name": "hero_background_group",
+        "type": "group",
+        "children": [
+            {
+                "label": "Background Image",
+                "name": "background_image",
+                "type": "image",
+                "responsive": true,
+                "default": {
+                    "src": "https://lh3.googleusercontent.com/aida-public/AB6AXuDNa6T7cF0BOVTeXBad8LoH7rN06z8xpnn5tC9lFRFjExyaRgjMp5t1G1zYkZUjlBjU6Tbaqh1qootERRpM31fKz9yahBaJ8VIgaz7Y5CmtCkG4yIhLB3_vJ5wDbQ1E8Q8acV0OeRd8ZjB8gcr_q2Y7GdiQO64RxF-2EJBFfXFRlbKimedQJc3I3GSQInOYG04UHYI_vY-jS7I1uA756H9W__JqeKpUDxTOri8uaA1IVMbP-HpLbyyfgvQBJ_nV8um70Ju1HCAR2yEW"
+                }
+            }
+        ]
+    },
+    {
+        "label": "Hero Content",
+        "name": "hero_content_group",
+        "type": "group",
+        "children": [
+            {
+                "label": "Main Heading",
+                "name": "main_heading",
+                "type": "text",
+                "default": "Donec at eros posuere commodo metus dapibus"
+            },
+            {
+                "label": "Description Text",
+                "name": "description_text",
+                "type": "richtext",
+                "default": "<p>Quisque placerat ligula quis ornare convallis. Felis id est augue faucibus purus, vel lobortis nisi tortor quis orci.</p>"
+            },
+            {
+                "label": "Button Text",
+                "name": "button_text",
+                "type": "text",
+                "default": "Donec at eros"
+            },
+            {
+                "label": "Button Link",
+                "name": "button_link",
+                "type": "link"
+            }
+        ]
+    },
+    {
+        "label": "Carousel Items",
+        "name": "carousel_items",
+        "type": "group",
+        "repeater": true,
+        "occurrence": {
+            "min": 1,
+            "max": 6,
+            "default": 4
+        },
+        "children": [
+            {
+                "label": "Item Number",
+                "name": "item_number",
+                "type": "text",
+                "default": "01"
+            },
+            {
+                "label": "Item Text",
+                "name": "item_text",
+                "type": "text",
+                "default": "Carousel Item - lorem ipsum delor sit amet delor"
+            }
+        ]
+    }
+]

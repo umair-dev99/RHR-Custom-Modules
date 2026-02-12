@@ -1,0 +1,375 @@
+<!--
+  templateType: dnd_module
+  label: RHR Footer (Simplified)
+  isAvailableForNewContent: true
+  description: Footer with primary navigation menu and legal links menu
+-->
+{# 
+  Simplified footer with:
+  1. Primary navigation menu
+  2. Legal links menu
+  All other content is module settings
+#}
+
+{% set current_year = year|int %}
+  {% set bg_color = module.background_color.color|default('#392F2E') %}
+  {% set accent_color = theme.accentColor1.hex|default('#FF463A') %}
+  {% set text_color = module.text_color.color|default('#E4E4E4') %}
+  
+  <footer class="rhr-footer-simple" style="background-color: {{ bg_color }}; color: {{ text_color }}; padding: 80px 0 40px; {% if brand_settings.bodyFont %}font-family: '{{ brand_settings.bodyFont.font }}', sans-serif;{% endif %}">
+    
+    {# Main Container #}
+    <div class="footer-container" style="max-width: 1440px; margin: 0 auto; padding: 0 40px;">
+      
+      {# Top Section - Two columns: Left (Logo+Nav) | Right (Newsletter) #}
+      <div class="footer-top" style="display: flex; justify-content: space-between; margin-bottom: 80px;">
+        
+        {# Left Column: Logo + Navigation #}
+        <div class="footer-left" style="max-width: 750px;">
+          
+          {# Logo and Navigation in same horizontal line #}
+          <div class="logo-nav-row" style="display: flex; align-items: baseline; margin-bottom: 120px; ">
+            {# Logo #}
+            <div class="logo" style="margin-right: 48.19px; flex-shrink: 0;">
+              {% if module.logo_image.src %}
+                <img src="{{ module.logo_image.src }}" 
+                    alt="{{ module.logo_image.alt|default('RHR Logo') }}"
+                    style="height: 32px; width: auto; "
+                    loading="lazy">
+              {% else %}
+                  <img src="{{ brand_settings.primaryLogo.src }}" 
+           alt="{{ brand_settings.primaryLogo.alt|default('Company Logo') }}" 
+           width="{{ brand_settings.primaryLogo.width }}" 
+           height="{{ brand_settings.primaryLogo.height }}"
+           style="height: 32px; width: auto; display: block; ">
+              {% endif %}
+            </div>
+            
+            {# Primary Navigation Menu #}
+            {% set primary_menu = menu(module.primary_menu_id) %}
+            {% if primary_menu and primary_menu.children %}
+              <nav class="primary-nav" aria-label="Primary Navigation" style="flex: 1;">
+                <ul style="display: flex; flex-wrap: wrap; gap: 30px; list-style: none; padding: 0; margin: 0;">
+                  {% for item in primary_menu.children %}
+                    <li>
+                      <a href="{{ item.url }}" 
+                         style="font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 14px; line-height: 28px; color: {{ text_color }}; opacity: 0.8; text-decoration: none; white-space: nowrap;"
+                         onmouseover="this.style.opacity='1'"
+                         onmouseout="this.style.opacity='0.8'"
+                         {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                        {{ item.label }}
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </nav>
+            {% endif %}
+          </div>
+          
+        </div>
+        
+        {# Right Column: Newsletter #}
+        <div class="footer-right" style="max-width: 433px; margin-top: 0; ">
+          
+          {# Newsletter Heading #}
+          <h3 style="font-family: {% if brand_settings.primaryFont %}'{{ brand_settings.primaryFont.font }}', sans-serif{% else %}'Untitled Serif', serif{% endif %}; font-size: 20px; line-height: 32px; letter-spacing: -0.01em; color: #FFFFFF; margin: 0 0 25px 0;">
+            {{ module.newsletter_heading|default('Subscribe to our newsletter lorem') }}
+          </h3>
+          
+          {# Newsletter Form #}
+          <div class="newsletter-form" style="margin-bottom: 40px; width: 100%;">
+    {% if module.newsletter_form %}
+      <form style="display: flex; width: 100%; max-width: 433px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <input 
+          type="email" 
+          name="email" 
+          placeholder="{{ module.email_placeholder|default('Email address') }}" 
+          required
+          style="flex-grow: 1; background: white; color: #111827; padding: 0 16px; border: none; font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 14px; font-weight: 300; outline: none; min-width: 0; height: 45px;"
+        >
+        <button 
+          type="submit"
+          aria-label="Subscribe"
+          style="width: 45px; height: 45px; background: {{ accent_color }}; border: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s ease;"
+          onmouseover="this.style.opacity='0.9'"
+          onmouseout="this.style.opacity='1'"
+        >
+          <!-- Right arrow icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="display: block;">
+            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+      
+      {# Hidden HubSpot form for processing #}
+      <div style="display: none;">
+        {% form
+          form_to_use="{{ module.newsletter_form }}"
+          response_response_type="inline"
+          response_message="{{ module.success_message|default('Thank you for subscribing!') }}"
+          follow_ups=""
+          title=""
+        %}
+      </div>
+    {% else %}
+      {# Demo form if no HubSpot form is selected #}
+      <form style="display: flex; width: 100%; max-width: 433px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <input 
+          type="email" 
+          placeholder="{{ module.email_placeholder|default('Email address') }}" 
+          required
+          style="flex-grow: 1; background: white; color: #111827; padding: 0 16px; border: none; font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 14px; font-weight: 300; outline: none; height: 45px;"
+        >
+        <button 
+          type="submit"
+          aria-label="Subscribe"
+          style="width: 45px; height: 45px; background: {{ accent_color }}; border: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s ease;"
+          onmouseover="this.style.opacity='0.9'"
+          onmouseout="this.style.opacity='1'"
+        >
+          <!-- Right arrow icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="display: block;">
+            <path d="M1 7H14M14 7L7 1M14 7L7 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+    {% endif %}
+  </div>
+          
+          {# Social Links #}
+          <div class="social-links" style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-weight: 500; font-size: 14px; line-height: 20px; color: #FFFFFF;">
+              {{ module.social_heading|default('Follow us') }}
+            </span>
+            
+            {% if module.social_links %}
+              <div style="display: flex; gap: 12px;">
+                {% for social in module.social_links %}
+                  {% if social.social_url %}
+                    <a href="{{ social.social_url }}" 
+                       aria-label="{{ social.platform|default('Social link') }}"
+                       {% if social.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {% if social.platform == 'LinkedIn' %}
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M15.3333 0H0.666667C0.266667 0 0 0.266667 0 0.666667V15.3333C0 15.7333 0.266667 16 0.666667 16H15.3333C15.7333 16 16 15.7333 16 15.3333V0.666667C16 0.266667 15.7333 0 15.3333 0ZM4.73333 13.6667H2.4V6H4.8V13.6667H4.73333ZM3.53333 4.93333C2.8 4.93333 2.13333 4.33333 2.13333 3.53333C2.13333 2.8 2.73333 2.13333 3.53333 2.13333C4.26667 2.13333 4.93333 2.73333 4.93333 3.53333C4.93333 4.33333 4.33333 4.93333 3.53333 4.93333ZM13.6667 13.6667H11.2667V9.93333C11.2667 9.06667 11.2667 7.93333 10.0667 7.93333C8.8 7.93333 8.66667 8.86667 8.66667 9.86667V13.6667H6.26667V6H8.53333V7.06667C8.86667 6.46667 9.6 5.86667 10.8 5.86667C13.2 5.86667 13.6667 7.46667 13.6667 9.53333V13.6667Z" fill="white"/>
+  </svg>
+  
+                      {% else %}
+                        {# Default circle icon #}
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="white">
+                          <circle cx="8" cy="8" r="7" stroke="white" stroke-width="1" fill="none"/>
+                        </svg>
+                      {% endif %}
+                    </a>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+          
+        </div>
+        
+      </div>
+      
+      {# Divider Line #}
+      <hr style="border: none; height: 0px; background: rgba(255, 255, 255, 0.1); margin: 80px 0 40px 0;">
+      
+          {# Bottom Section - Copyright and Legal Links on Bottom Line #}
+      <div class="footer-bottom">
+        
+        {# Service Marks - Above everything #}
+        <div style="font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 12px; line-height: 21px; color: rgba(255, 255, 255, 0.6); margin-bottom: 40px; max-width: 600px;">
+          {{ module.service_marks|replace('<p>', '<p style="margin: 0 0 8px 0;">')|replace('</p>', '</p>')|default("
+          <p>RHR, RHR International, The Winning Formula, Executive Bench, Readiness for Scale, Scaling for Growth, and Founder's Journey are service marks owned and/or registered by RHR International LLP. All logos and client trademarks are the property of their respective trademark owners.
+          </p>
+          ")|safe }}
+        </div>
+        
+        {# Bottom Line: Copyright (Left) + Legal Links (Right) #}
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          
+          {# Left: Copyright #}
+          <p style="font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 12px; line-height: 21px; color: rgba(255, 255, 255, 0.6); margin: 0;">
+            © {{ current_year }} {{ module.copyright_text|default('RHR International LLP') }}
+          </p>
+          
+          {# Right: Legal Links Menu #}
+          <div class="footer-bottom-right">
+            {% set legal_menu = menu(module.legal_menu_id) %}
+            {% if legal_menu and legal_menu.children %}
+              <nav class="legal-nav" aria-label="Legal Links">
+                <ul style="display: flex; gap: 24px; list-style: none; padding: 0; margin: 0;">
+                  {% for item in legal_menu.children %}
+                    <li>
+                      <a href="{{ item.url }}" 
+                         style="font-family: {% if brand_settings.bodyFont %}'{{ brand_settings.bodyFont.font }}', sans-serif{% else %}'Untitled Sans', sans-serif{% endif %}; font-size: 14px; line-height: 24px; color: {{ text_color }}; text-decoration: none; white-space: nowrap;"
+                         onmouseover="this.style.opacity='0.8'"
+                         onmouseout="this.style.opacity='1'"
+                         {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                        {{ item.label }}
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </nav>
+            {% endif %}
+          </div>
+          
+        </div>
+        
+      </div>
+    </div>
+    
+  </footer>
+  
+  {% require_css %}
+  <style>
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+      .footer-left {
+        max-width: 700px !important;
+      }
+      
+      .footer-right {
+        max-width: 350px !important;
+        margin-top: 10px !important;
+      }
+    }
+    
+    @media (max-width: 1024px) {
+      .footer-top {
+        flex-direction: column !important;
+        gap: 60px;
+      }
+      
+      .footer-left,
+      .footer-right {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .footer-right {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important; 
+      }
+      
+      .newsletter-form {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        width: 100% !important;
+      }
+      .logo-nav-row {
+        margin-bottom: 60px !important;
+      }
+      
+      hr {
+        margin: 60px 0 40px 0 !important;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .footer-container {
+        padding: 0 20px !important;
+      }
+      
+      .footer-right h3 {
+        font-size: 24px !important;
+        line-height: 28px !important;
+      }
+      .rhr-footer-simple {
+        padding: 60px 0 30px !important;
+      }
+      
+      .logo-nav-row {
+        align-items: flex-start !important;
+        gap: 20px !important;
+        margin-bottom: 40px !important;
+      }
+      
+      .logo {
+        margin-right: 0 !important;
+        margin-bottom: 0 !important;
+      }
+      
+      .primary-nav ul {
+        gap: 20px !important;
+        flex-wrap: wrap !important;
+      }
+      
+      .footer-bottom {
+        flex-direction: column !important;
+        gap: 16px;
+      }
+      
+      .footer-bottom-left {
+        margin-right: 0 !important;
+        margin-bottom: 20px;
+      }
+      
+      .legal-nav ul {
+        flex-wrap: wrap !important;
+        gap: 12px 24px !important;
+      }
+      
+      hr {
+        margin: 40px 0 30px 0 !important;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .footer-container {
+        padding: 0 16px !important;
+      }
+      
+      .rhr-footer-simple {
+        padding: 40px 0 20px !important;
+      }
+      
+      .primary-nav ul {
+        flex-direction: column !important;
+        gap: 16px !important;
+      }
+      
+      .footer-right h3 {
+        font-size: 20px !important;
+        line-height: 24px !important;
+        margin-bottom: 24px !important;
+      }
+      
+      .newsletter-form form {
+        flex-direction: row !important;
+      max-width: 350px !important;
+      }
+      
+      .newsletter-form input[type="email"] {
+        width: auto !important;
+        flex: 1 !important;
+      }
+      
+      .newsletter-form button[type="submit"] {
+        width: 45px !important;
+        height: 45px !important;
+      }
+    }
+    
+    /* Hover Effects */
+    .rhr-footer-simple a {
+      transition: opacity 0.2s ease;
+    }
+    
+    /* Form button hover */
+    .newsletter-form button[type="submit"]:hover {
+      opacity: 0.9;
+    }
+    
+    /* Font Fallbacks */
+    .rhr-footer-simple {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    }
+    
+    .rhr-footer-simple h3 {
+      font-family: Georgia, 'Times New Roman', Times, serif;
+    }
+  </style>
+  {% end_require_css %}

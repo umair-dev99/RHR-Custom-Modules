@@ -1,0 +1,185 @@
+<!--
+  templateType: page
+  label: Brand Font Test Page
+  isAvailableForNewContent: true
+-->
+{{ '' }}
+{% extends "./layouts/base.html" %}
+
+{% block body %}
+  {% dnd_area "dnd_area" label="Main Content" %}
+    {% dnd_section 
+      vertical_alignment="MIDDLE"
+      padding={"top": "80px", "bottom": "80px", "left": "40px", "right": "40px"}
+    %}
+      {% dnd_column width=12 %}
+        {% dnd_row %}
+          {% dnd_module path="@hubspot/rich_text" width=12 %}
+            {% module_attribute "html" %}
+              <!-- Dynamically load Google Font if primaryFont exists -->
+              {% if brand_settings.primaryFont %}
+                <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link href="https://fonts.googleapis.com/css2?family={{ brand_settings.primaryFont.font|urlencode }}&display=swap" rel="stylesheet">
+              {% endif %}
+              
+              <!-- Apply brand fonts directly -->
+              <style>
+                /* Primary font for headings */
+                {% if brand_settings.primaryFont %}
+                  h1, h2, h3, h4, h5, h6, .brand-heading {
+                    font-family: '{{ brand_settings.primaryFont.font }}', sans-serif;
+                  }
+                {% endif %}
+                
+                /* Body font for paragraphs and text */
+                {% if brand_settings.bodyFont and brand_settings.bodyFont.font %}
+                  body, p, div, span, .brand-body {
+                    {% if "'" in brand_settings.bodyFont.font or '"' in brand_settings.bodyFont.font %}
+                      font-family: {{ brand_settings.bodyFont.font }}, serif;
+                    {% else %}
+                      font-family: '{{ brand_settings.bodyFont.font }}', serif;
+                    {% endif %}
+                  }
+                {% endif %}
+                
+                /* Brand colors */
+                {% if brand_settings.primaryColor %}
+                  .brand-color-primary {
+                    color: {{ brand_settings.primaryColor.hex }};
+                  }
+                  .bg-brand-primary {
+                    background-color: {{ brand_settings.primaryColor.hex }};
+                  }
+                {% endif %}
+                
+                {% if brand_settings.secondaryColor %}
+                  .brand-color-secondary {
+                    color: {{ brand_settings.secondaryColor.hex }};
+                  }
+                  .bg-brand-secondary {
+                    background-color: {{ brand_settings.secondaryColor.hex }};
+                  }
+                {% endif %}
+              </style>
+              
+              <!-- Test Content -->
+              <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+                
+                <!-- Primary Font Test -->
+                <h1 class="brand-color-primary" style="font-size: 48px; margin-bottom: 10px;">
+                  Primary Font Test
+                </h1>
+                
+                <!-- Show current primary font -->
+                <div class="bg-brand-primary" style="color: white; padding: 10px 20px; border-radius: 6px; display: inline-block; margin-bottom: 30px;">
+                  <strong>Current Primary Font:</strong> 
+                  {{ brand_settings.primaryFont.font if brand_settings.primaryFont else "Not set in Brand Identity" }}
+                </div>
+                
+                <!-- Body Font Test -->
+                <div style="margin: 40px 0; text-align: left; padding: 30px; background: #f8f9fa; border-radius: 12px;">
+                  <h2 style="margin-top: 0;" class="brand-color-primary">Body Font Test Section</h2>
+                  
+                  <p style="font-size: 18px; line-height: 1.6; margin-bottom: 15px;">
+                    This paragraph tests the body font selected in Brand Identity. The quick brown fox jumps over the lazy dog. 1234567890
+                  </p>
+                  
+                  <p style="font-size: 18px; line-height: 1.6;">
+                    If body font is set, this text will show it. Otherwise, it will use browser default.
+                  </p>
+                  
+                  <!-- Show current body font -->
+                  <div style="margin-top: 25px; padding: 15px; background: white; border-radius: 8px; border-left: 4px solid {{ brand_settings.primaryColor.hex if brand_settings.primaryColor else '#08ffb9' }};">
+                    <p style="margin: 0; font-family: monospace; font-size: 14px;">
+                      <strong>Current Body Font:</strong> 
+                      {{ brand_settings.bodyFont.font if brand_settings.bodyFont else "Not set in Brand Identity" }}
+                    </p>
+                  </div>
+                </div>
+                
+                <!-- Font Comparison -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 50px 0;">
+                  <div style="text-align: center;">
+                    <div class="bg-brand-primary" style="width: 150px; height: 150px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-size: 36px; font-weight: bold;">Aa</span>
+                    </div>
+                    <h3 style="margin-bottom: 10px;">Primary Font</h3>
+                    <p style="font-family: monospace; margin: 5px 0;">
+                      {{ brand_settings.primaryFont.font if brand_settings.primaryFont else "—" }}
+                    </p>
+                    <p style="font-size: 14px; color: #666;">
+                      {% if brand_settings.primaryFont %}
+                        Loaded via Google Fonts
+                      {% else %}
+                        Not configured
+                      {% endif %}
+                    </p>
+                  </div>
+                  
+                  <div style="text-align: center;">
+                    <div class="bg-brand-secondary" style="width: 150px; height: 150px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
+                      <span style="color: white; font-size: 36px; font-weight: bold; 
+                        {% if brand_settings.bodyFont and brand_settings.bodyFont.font %}
+                          {% if "'" in brand_settings.bodyFont.font or '"' in brand_settings.bodyFont.font %}
+                            font-family: {{ brand_settings.bodyFont.font }};
+                          {% else %}
+                            font-family: '{{ brand_settings.bodyFont.font }}';
+                          {% endif %}
+                        {% endif %}">Aa</span>
+                    </div>
+                    <h3 style="margin-bottom: 10px;">Body Font</h3>
+                    <p style="font-family: monospace; margin: 5px 0;">
+                      {{ brand_settings.bodyFont.font if brand_settings.bodyFont else "—" }}
+                    </p>
+                    <p style="font-size: 14px; color: #666;">
+                      {% if brand_settings.bodyFont %}
+                        System/browser font
+                      {% else %}
+                        Not configured
+                      {% endif %}
+                    </p>
+                  </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div style="margin-top: 60px; padding: 25px; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 12px;">
+                  <h3 style="margin-top: 0;" class="brand-color-primary">🔄 How to Test Different Fonts</h3>
+                  <div style="text-align: left;">
+                    <ol style="margin: 15px 0 0 20px; padding: 0;">
+                      <li>Go to <strong>Settings → Brand Identity → Fonts</strong></li>
+                      <li>Change "Primary font" or "Body font"</li>
+                      <li><strong>Save changes</strong> in Brand Identity</li>
+                      <li><strong>Republish this page</strong> to see updates</li>
+                      <li>Refresh the page in your browser</li>
+                    </ol>
+                    <p style="margin: 20px 0 0 0; font-style: italic; color: #555;">
+                      Note: Font changes only apply after republishing the page.
+                    </p>
+                  </div>
+                </div>
+                
+                <!-- Raw Debug Data -->
+                <details style="margin-top: 40px; text-align: left;">
+                  <summary style="cursor: pointer; padding: 15px; background: #f1f3f4; border-radius: 8px; font-weight: bold;">
+                    🔍 View Raw Brand Settings Data
+                  </summary>
+                  <div style="margin-top: 15px; padding: 20px; background: #f8f9fa; border-radius: 8px; font-family: monospace; font-size: 13px; overflow-x: auto;">
+                    <pre style="margin: 0; white-space: pre-wrap;">
+primaryFont: {{ brand_settings.primaryFont|tojson|safe if brand_settings.primaryFont else "null" }}
+bodyFont: {{ brand_settings.bodyFont|tojson|safe if brand_settings.bodyFont else "null" }}
+headingFont: {{ brand_settings.headingFont|tojson|safe if brand_settings.headingFont else "null" }}
+primaryColor: {{ brand_settings.primaryColor|tojson|safe if brand_settings.primaryColor else "null" }}
+secondaryColor: {{ brand_settings.secondaryColor|tojson|safe if brand_settings.secondaryColor else "null" }}
+                    </pre>
+                  </div>
+                </details>
+                
+              </div>
+            {% end_module_attribute %}
+          {% end_dnd_module %}
+        {% end_dnd_row %}
+      {% end_dnd_column %}
+    {% end_dnd_section %}
+  {% end_dnd_area %}
+{% endblock body %}

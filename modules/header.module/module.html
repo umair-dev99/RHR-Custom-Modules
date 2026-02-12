@@ -1,0 +1,935 @@
+{#
+  Global Header Module with 4-Column Mega Menu
+  - Column 1: Menu title, description, read more (from mega_menu_configs matched by item.label)
+  - Columns 2 & 3: From item.children (node.label, node.url, node.linkTarget) - 4 items per column
+  - Column 4: Featured cards (from featured_items where parent_menu_item_label == item.label)
+  - Supports nested submenus up to 4 levels with expand/collapse
+  Menu node vars: label, url, pageId, contentGroupId, parentNode, children, activeBranch, activeNode, level, pageTitle, slug, linkTarget
+#}
+
+{# Macro for rendering nested menu items recursively #}
+{% macro render_menu_item(item, module_id, parent_index, item_index, level) %}
+  {% if level <= 4 %}
+    {% if item.children %}
+      <li class="mega-dropdown-menu-item{% if level > 1 %} mega-dropdown-submenu-item{% endif %}" data-has-children="true">
+        <button type="button" 
+          class="{% if level == 1 %}mega-dropdown-menu-link{% else %}mega-dropdown-submenu-link{% endif %} mega-dropdown-menu-toggle flex items-center justify-between w-full"
+          data-toggle-id="submenu-{{ module_id }}-{{ parent_index }}-{{ item_index }}-{{ level }}"
+          aria-expanded="false"
+        >
+          <span>{{ item.label }}</span>
+          <svg class="mega-dropdown-menu-arrow w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+        <ul class="mega-dropdown-submenu" 
+            id="submenu-{{ module_id }}-{{ parent_index }}-{{ item_index }}-{{ level }}"
+            data-level="{{ level + 1 }}"
+            style="display: none;">
+          {% for child in item.children %}
+            {{ render_menu_item(child, module_id, parent_index ~ '-' ~ item_index, loop.index0, level + 1) }}
+          {% endfor %}
+        </ul>
+      </li>
+    {% else %}
+      <li class="mega-dropdown-menu-item{% if level > 1 %} mega-dropdown-submenu-item{% endif %}">
+        <a href="{{ item.url|default('#') }}"
+          class="{% if level == 1 %}mega-dropdown-menu-link{% else %}mega-dropdown-submenu-link{% endif %}"
+          {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+        >
+          {{ item.label }}
+        </a>
+      </li>
+    {% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% set module_id = name ~ '_' ~ content.id %}
+  {% set main_menu = menu(module.menu) if module.menu else menu("main_menu") %}
+  
+  {# Branding: header and dropdown use HubSpot branding colors #}
+  {% set header_bg = brand_settings.primaryColor.hex if brand_settings.primaryColor else (theme.colors.header_background.color if theme.colors and theme.colors.header_background else '#FF463A') %}
+  {% set dropdown_bg = '#FFFFFF' %}
+  {% set text_color = theme.colors.header_text.color if theme.colors and theme.colors.header_text else '#FFFFFF' %}
+  
+  {# Branding fonts #}
+  {% set body_font = brand_settings.bodyFont.font if brand_settings.bodyFont else 'system-ui, -apple-system, sans-serif' %}
+  {% set heading_font = brand_settings.primaryFont.font if brand_settings.primaryFont else body_font %}
+  
+  {# Locale to country code for flags (common mappings) #}
+  {% set locale_to_country = { 'en': 'us', 'en-us': 'us', 'en_us': 'us', 'en-gb': 'gb', 'en_gb': 'gb', 'es': 'es', 'fr': 'fr', 'de': 'de', 'it': 'it', 'pt': 'pt', 'pt-br': 'br', 'ja': 'jp', 'zh': 'cn', 'zh-cn': 'cn', 'zh-tw': 'tw', 'ko': 'kr', 'ru': 'ru', 'ar': 'sa', 'nl': 'nl', 'pl': 'pl', 'tr': 'tr', 'hi': 'in', 'sv': 'se' } %}
+  {% set current_locale = (html_lang|lower|replace('_', '-')) if html_lang else 'en' %}
+  {% set flag_country = locale_to_country[current_locale] if current_locale in locale_to_country else (current_locale|slice(0, 2) if current_locale|length >= 2 else 'us') %}
+  
+  {% require_css %}
+  <style>
+    #header-{{ module_id }} {
+      --header-bg: {{ header_bg }};
+      --header-text: {{ text_color }};
+      --dropdown-bg: {{ dropdown_bg }};
+      --body-font: '{{ body_font|replace("'", "\\'") }}', sans-serif;
+      --heading-font: '{{ heading_font|replace("'", "\\'") }}', sans-serif;
+      --primary-color: {{ header_bg }};
+    }
+    
+    #header-{{ module_id }} { 
+      position: relative; 
+      overflow: visible !important;
+    }
+    #header-{{ module_id }} .nav-item-wrapper { position: static; }
+    #header-{{ module_id }} .nav-dropdown-trigger.active { border-bottom-color: currentColor !important; }
+    #header-{{ module_id }} .nav-dropdown-trigger.active .dropdown-arrow { transform: rotate(180deg); }
+    #header-{{ module_id }} .mega-dropdown { 
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background-color: #FFFFFF;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      display: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #header-{{ module_id }} .mega-dropdown.visible { 
+      opacity: 1 !important; 
+      visibility: visible !important; 
+      pointer-events: auto !important; 
+      display: block !important;
+    }
+    #header-{{ module_id }} .mobile-drawer.open { transform: translateX(0); }
+    #header-{{ module_id }} .mobile-menu-overlay.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+    #header-{{ module_id }} .mobile-submenu-arrow.rotate-180 { transform: rotate(180deg); }
+    #header-{{ module_id }} .mobile-submenu.open { display: block !important; }
+    #header-{{ module_id }}.header-height { height: 5rem; }
+    #header-{{ module_id }}.header-height.scrolled { height: 4rem; }
+    #header-{{ module_id }}.header-height.scrolled .header-inner { min-height: 4rem; }
+    
+    /* Mega Menu Styling - Matching TEST.html design */
+    #header-{{ module_id }} .mega-dropdown {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border-bottom: 1px solid rgba(229, 231, 235, 1);
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      position: relative;
+      min-height: 360px;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-vertical-divider {
+      width: 1px;
+      height: 100%;
+      background-color: rgba(57, 47, 46, 0.25);
+      position: absolute;
+      left: 374px;
+      top: 0;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-left-column {
+      width: 374px;
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-middle-column,
+    #header-{{ module_id }} .mega-dropdown-menu-column {
+      flex: 1;
+      padding: 3rem 3rem;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-featured-column {
+      width: 350px;
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-right-column {
+      width: 350px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 2.5rem;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-title {
+      font-family: var(--heading-font);
+      font-size: 27px;
+      color: {{ header_bg }};
+      line-height: 1.2;
+      margin-bottom: 1rem;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-description {
+      color: #432C17;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-read-more {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: auto;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-read-more-link {
+      color: #432C17;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-circular-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: 1px solid {{ header_bg }};
+      border-radius: 50%;
+      color: {{ header_bg }};
+      transition: all 0.2s ease;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-read-more:hover .mega-dropdown-circular-arrow {
+      background-color: {{ header_bg }};
+      color: white;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-item {
+      margin: 0;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-link {
+      color: #432C17;
+      font-size: 16px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-link:hover {
+      color: {{ header_bg }};
+    }
+    
+    /* Nested Submenu Styles */
+    #header-{{ module_id }} .mega-dropdown-menu-toggle {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-toggle:hover {
+      color: {{ header_bg }};
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-menu-toggle[aria-expanded="true"] .mega-dropdown-menu-arrow {
+      transform: rotate(180deg);
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-submenu {
+      list-style: none;
+      padding: 0;
+      margin: 0.5rem 0 0 1rem;
+      display: none;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-submenu.open {
+      display: block;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-submenu-item {
+      margin: 0.5rem 0;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-submenu-link {
+      color: #432C17;
+      font-size: 14px;
+      font-weight: 400;
+      text-decoration: none;
+      transition: color 0.2s ease;
+      display: block;
+    }
+    
+    #header-{{ module_id }} .mega-dropdown-submenu-link:hover {
+      color: {{ header_bg }};
+    }
+    
+    #header-{{ module_id }} .featured-card-compact {
+      margin-bottom: 1rem;
+    }
+    
+    #header-{{ module_id }} .featured-card-compact:last-child {
+      margin-bottom: 0;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      #header-{{ module_id }} .mega-dropdown-container {
+        flex-direction: column;
+        min-height: auto;
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-vertical-divider {
+        display: none;
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-left-column,
+      #header-{{ module_id }} .mega-dropdown-middle-column,
+      #header-{{ module_id }} .mega-dropdown-menu-column,
+      #header-{{ module_id }} .mega-dropdown-featured-column,
+      #header-{{ module_id }} .mega-dropdown-right-column {
+        width: 100%;
+        padding: 2rem 1.5rem;
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-left-column {
+        border-bottom: 1px solid rgba(57, 47, 46, 0.25);
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-menu-column,
+      #header-{{ module_id }} .mega-dropdown-featured-column {
+        border-bottom: 1px solid rgba(57, 47, 46, 0.25);
+      }
+    }
+    
+    @media (max-width: 768px) {
+      #header-{{ module_id }} .mega-dropdown-left-column,
+      #header-{{ module_id }} .mega-dropdown-middle-column,
+      #header-{{ module_id }} .mega-dropdown-right-column {
+        padding: 1.5rem 1rem;
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-title {
+        font-size: 24px;
+      }
+    }
+    
+    /* Featured Card Styles - Matching TEST.html */
+    #header-{{ module_id }} .featured-card {
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+      border-radius: 0;
+      background-color: #e5e7eb;
+    }
+    
+    #header-{{ module_id }} .featured-card img {
+      transition: transform 0.7s ease;
+    }
+    
+    #header-{{ module_id }} .featured-card:hover img {
+      transform: scale(1.1);
+    }
+    
+    /* Animation */
+    @keyframes fadeInSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    #header-{{ module_id }} .mega-dropdown.visible {
+      animation: fadeInSlideDown 0.3s ease-out;
+    }
+    
+    /* Line clamping */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    /* Responsive fixes for mobile */
+    @media (max-width: 768px) {
+      #header-{{ module_id }} .mega-dropdown {
+        position: fixed !important;
+        top: 5rem !important;
+        height: calc(100vh - 5rem);
+        overflow-y: auto;
+      }
+      
+      #header-{{ module_id }} .mega-dropdown-container {
+        min-height: auto;
+      }
+      
+      #header-{{ module_id }} .featured-card {
+        width: 100% !important;
+        max-width: 271px;
+        height: 271px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+  {% end_require_css %}
+  
+  <header id="header-{{ module_id }}"
+    class="global-header sticky top-0 left-0 w-full z-50 transition-all duration-300 shadow-md header-height"
+    style="background-color: {{ header_bg }}; color: {{ text_color }}; font-family: var(--body-font);"
+    data-header-module
+  >
+    <div class="header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full transition-[height] duration-300" style="min-height: 5rem;">
+      <div class="flex justify-between items-center h-full">
+  
+        {# Logo #}
+        <div class="flex-shrink-0 flex items-center">
+          <a href="/" class="logo-link flex items-center no-underline text-inherit" aria-label="Home">
+            {% if brand_settings.primaryLogo and brand_settings.primaryLogo.src %}
+            <img
+              src="{{ brand_settings.primaryLogo.src }}"
+              alt="{{ brand_settings.primaryLogo.alt|default('Home')|escape }}"
+              class="h-8 w-auto max-h-10 object-contain"
+              width="{{ brand_settings.primaryLogo.width|default(120) }}"
+              height="{{ brand_settings.primaryLogo.height|default(32) }}"
+              loading="eager"
+            >
+            {% else %}
+            <span class="text-3xl font-bold tracking-tighter">
+              rhr<span class="text-sm align-top leading-none ml-0.5">®</span>
+            </span>
+            {% endif %}
+          </a>
+        </div>
+  
+        {# Desktop Navigation #}
+        <nav class="hidden md:flex space-x-6 lg:space-x-8 items-center h-full" role="navigation" aria-label="Main navigation">
+          {% if main_menu and main_menu.children %}
+          {% for item in main_menu.children %}
+          <div class="h-full flex items-center nav-item-wrapper" data-nav-label="{{ item.label|escape }}">
+            {% if item.children %}
+            <button type="button"
+              class="nav-dropdown-trigger flex items-center text-sm font-semibold h-full border-b-2 border-transparent hover:opacity-80 transition-all py-0 bg-transparent border-none cursor-pointer text-inherit"
+              aria-expanded="false"
+              aria-haspopup="true"
+              aria-controls="mega-{{ module_id }}-{{ loop.index }}"
+              id="trigger-{{ module_id }}-{{ loop.index }}"
+            >
+              {{ item.label }}
+              <span class="dropdown-arrow inline-block ml-1 transition-transform duration-300" aria-hidden="true">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+              </span>
+            </button>
+            {% else %}
+            <a href="{{ item.url }}"
+              class="nav-link text-sm font-semibold hover:opacity-80 transition-opacity h-full flex items-center"
+              {% if item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+            >
+              {{ item.label }}
+            </a>
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% endif %}
+        </nav>
+  
+        {# Right Section #}
+        <div class="flex items-center space-x-4 lg:space-x-6">
+          <a href="/search" class="search-trigger hover:opacity-80 transition-opacity p-2 hidden sm:inline-flex items-center justify-center" aria-label="Search">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+          </a>
+          <div class="h-6 w-px bg-white/30 hidden sm:block" aria-hidden="true"></div>
+  
+          <div class="custom-language-switcher flex items-center hover:opacity-80 transition-opacity">
+            <a href="#" class="flex items-center p-2 no-underline text-inherit" aria-label="Language" id="lang-switcher-{{ module_id }}">
+              <img alt="{{ locale_name(locale)|default('Language')|escape }}" class="rounded-sm w-5 h-auto" src="https://flagcdn.com/w40/{{ flag_country }}.png" width="20" height="15" loading="lazy">
+            </a>
+          </div>
+  
+          <button type="button"
+            class="mobile-menu-toggle md:hidden p-2 hover:bg-white/10 rounded-full transition-colors border-none cursor-pointer text-inherit"
+            aria-label="Toggle menu"
+            aria-expanded="false"
+            aria-controls="mobile-menu-{{ module_id }}"
+          >
+            <span class="mobile-menu-icon-open">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+            </span>
+            <span class="mobile-menu-icon-close hidden">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  
+    {# Mega Menu Dropdowns - 4-Column Layout - WORKING VERSION #}
+    {% if main_menu and main_menu.children %}
+    {% for item in main_menu.children %}
+    {% if item.children %}
+      {# Match by item.label; use namespace so set inside loop persists (Jinja2 loop-scoping) #}
+      {% set ns = namespace(menu_config=none, featured_for_item=[]) %}
+      {% for config in module.mega_menu_configs %}
+        {% if config.selected_menu_item_label and (config.selected_menu_item_label|trim|lower) == (item.label|trim|lower) %}
+          {% set ns.menu_config = config %}
+        {% endif %}
+      {% endfor %}
+      {% for featured in module.featured_items %}
+        {% if featured.parent_menu_item_label and (featured.parent_menu_item_label|trim|lower) == (item.label|trim|lower) %}
+          {% set ns.featured_for_item = ns.featured_for_item + [featured] %}
+        {% endif %}
+      {% endfor %}
+      {% set menu_config = ns.menu_config %}
+      {% set featured_for_item = ns.featured_for_item %}
+      
+      {# Calculate columns: 4 items per column, max 3 columns #}
+      {% set items_per_column = 4 %}
+      {% set total_items = item.children|length %}
+      {% set num_columns = (total_items / items_per_column)|round(0, 'ceil') %}
+      {% if num_columns > 3 %}{% set num_columns = 3 %}{% endif %}
+      {% set has_two_featured = featured_for_item|length == 2 %}
+      
+      <div id="mega-{{ module_id }}-{{ loop.index }}"
+        class="mega-dropdown bg-white"
+        aria-hidden="true"
+        data-mega-for="{{ item.label|escape }}"
+      >
+        <div class="mega-dropdown-container">
+          {# Vertical Divider #}
+          <div class="mega-dropdown-vertical-divider"></div>
+          
+          {# LEFT COLUMN: Title, Description, Read More Button #}
+          <div class="mega-dropdown-left-column">
+            <div>
+              <h2 class="mega-dropdown-title">
+                {{ item.label }}
+              </h2>
+              
+              {# DESCRIPTION #}
+              {% if menu_config and menu_config.description and menu_config.description|trim != '' %}
+              <p class="mega-dropdown-description">
+                {{ menu_config.description }}
+              </p>
+              {% endif %}
+            </div>
+            
+            {# READ MORE BUTTON #}
+            {% if menu_config and menu_config.read_more_link and menu_config.read_more_link.url and menu_config.read_more_link.url.href and menu_config.read_more_link.url.href|trim != '' %}
+            <a href="{{ menu_config.read_more_link.url.href }}"
+              class="mega-dropdown-read-more"
+              {% if menu_config.read_more_link.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+            >
+              <span class="mega-dropdown-circular-arrow">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                </svg>
+              </span>
+              <span class="mega-dropdown-read-more-link">
+                {{ menu_config.read_more_label|trim|default('Read more') }}
+              </span>
+            </a>
+            {% endif %}
+          </div>
+          
+          {# MIDDLE COLUMN(S): Menu Items List - Dynamic columns #}
+          {% if has_two_featured %}
+            {# If 2 featured cards, show them in second column, menu items in third #}
+            <div class="mega-dropdown-featured-column">
+              {% for featured in featured_for_item %}
+              {% if loop.index <= 2 %}
+              <div class="featured-card featured-card-compact" style="width: 271px; height: 271px; margin-bottom: 1rem;">
+                {% if featured.image and featured.image.src and featured.image.src|trim != '' %}
+                <img 
+                  alt="{{ featured.image.alt|default(featured.title)|escape }}" 
+                  class="absolute inset-0 w-full h-full object-cover"
+                  src="{{ featured.image.src }}"
+                />
+                {% endif %}
+                <div class="absolute inset-0" style="background-color: #392F2E; opacity: 0.9;"></div>
+                <div class="absolute inset-0 p-6 flex flex-col justify-between text-white">
+                  <div>
+                    <span class="text-white font-serif text-xs italic mb-2 block">
+                      {{ featured.category|default('Featured') }}
+                    </span>
+                    {% if featured.title and featured.title|trim != '' %}
+                    <h3 class="font-serif text-xl" style="color: {{ header_bg }}; line-height: 1.2;">
+                      {{ featured.title }}
+                    </h3>
+                    {% endif %}
+                  </div>
+                  <div>
+                    {% if featured.description and featured.description|trim != '' %}
+                    <p class="text-white text-sm leading-snug mb-4">
+                      {{ featured.description|truncate(80) }}
+                    </p>
+                    {% endif %}
+                    {% if featured.link and featured.link.url and featured.link.url.href and featured.link.url.href|trim != '' %}
+                    <a href="{{ featured.link.url.href }}"
+                      class="flex items-center gap-3"
+                      {% if featured.link.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+                    >
+                      <span class="flex items-center justify-center w-6 h-6 border rounded-full" style="border-color: {{ header_bg }}; color: {{ header_bg }};">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                        </svg>
+                      </span>
+                      <span class="text-white font-bold text-xs uppercase tracking-wider">Read more</span>
+                    </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+          
+          {# Menu Items Columns - 4 items per column #}
+          {# Store parent loop index for use in nested loops #}
+          {% set parent_menu_index = loop.index %}
+          
+          {# Column 1: Items 0-3 #}
+          {% if item.children|length > 0 %}
+          <div class="mega-dropdown-menu-column">
+            <ul class="mega-dropdown-menu-list">
+              {% for child in item.children %}
+              {% if loop.index0 < 4 %}
+                {{ render_menu_item(child, module_id, parent_menu_index, loop.index0, 1) }}
+              {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          
+          {# Column 2: Items 4-7 #}
+          {% if item.children|length > 4 %}
+          <div class="mega-dropdown-menu-column">
+            <ul class="mega-dropdown-menu-list">
+              {% for child in item.children %}
+              {% if loop.index0 >= 4 and loop.index0 < 8 %}
+                {{ render_menu_item(child, module_id, parent_menu_index, loop.index0, 1) }}
+              {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          
+          {# Column 3: Items 8-11 #}
+          {% if item.children|length > 8 %}
+          <div class="mega-dropdown-menu-column">
+            <ul class="mega-dropdown-menu-list">
+              {% for child in item.children %}
+              {% if loop.index0 >= 8 and loop.index0 < 12 %}
+                {{ render_menu_item(child, module_id, parent_menu_index, loop.index0, 1) }}
+              {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          
+          {# RIGHT COLUMN: Featured Content Card (only if not 2 featured cards) #}
+          {% if not has_two_featured %}
+          <div class="mega-dropdown-right-column">
+            {% if featured_for_item|length > 0 %}
+              {% for featured in featured_for_item %}
+              {% if loop.index <= 1 %}
+              <div class="featured-card" style="width: 271px; height: 271px;">
+                {% if featured.image and featured.image.src and featured.image.src|trim != '' %}
+                <img 
+                  alt="{{ featured.image.alt|default(featured.title)|escape }}" 
+                  class="absolute inset-0 w-full h-full object-cover"
+                  src="{{ featured.image.src }}"
+                />
+                {% endif %}
+                <div class="absolute inset-0" style="background-color: #392F2E; opacity: 0.9;"></div>
+                <div class="absolute inset-0 p-6 flex flex-col justify-between text-white">
+                  <div>
+                    <span class="text-white font-serif text-xs italic mb-2 block">
+                      {{ featured.category|default('Featured') }}
+                    </span>
+                    {% if featured.title and featured.title|trim != '' %}
+                    <h3 class="font-serif text-xl" style="color: {{ header_bg }}; line-height: 1.2;">
+                      {{ featured.title }}
+                    </h3>
+                    {% endif %}
+                  </div>
+                  <div>
+                    {% if featured.description and featured.description|trim != '' %}
+                    <p class="text-white text-sm leading-snug mb-4">
+                      {{ featured.description|truncate(100) }}
+                    </p>
+                    {% endif %}
+                    {% if featured.link and featured.link.url and featured.link.url.href and featured.link.url.href|trim != '' %}
+                    <a href="{{ featured.link.url.href }}"
+                      class="flex items-center gap-3"
+                      {% if featured.link.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+                    >
+                      <span class="flex items-center justify-center w-6 h-6 border rounded-full" style="border-color: {{ header_bg }}; color: {{ header_bg }};">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                        </svg>
+                      </span>
+                      <span class="text-white font-bold text-xs uppercase tracking-wider">Read more</span>
+                    </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+              {% endfor %}
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+  </header>
+  
+  {# Mobile Menu Overlay #}
+  <div id="mobile-menu-{{ module_id }}" class="mobile-menu-overlay fixed inset-0 z-40 bg-black/50 opacity-0 invisible pointer-events-none transition-opacity duration-300 md:hidden" aria-hidden="true"></div>
+  <div id="mobile-drawer-{{ module_id }}" class="mobile-drawer fixed top-0 right-0 w-full max-w-sm h-full z-50 transform translate-x-full transition-transform duration-300 ease-out md:hidden overflow-y-auto"
+    style="background-color: {{ header_bg }}; color: {{ text_color }}; padding-top: 5rem; font-family: var(--body-font);"
+    aria-label="Mobile menu"
+  >
+    <nav class="p-6">
+      <ul class="list-none m-0 p-0">
+        {% if main_menu and main_menu.children %}
+        {% for item in main_menu.children %}
+        <li class="border-b border-white/20">
+          <a href="{% if item.children %}#{% else %}{{ item.url }}{% endif %}"
+            class="mobile-nav-link flex justify-between items-center py-4 text-base font-medium text-inherit no-underline"
+            {% if not item.children and item.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+            {% if item.children %}data-has-submenu aria-expanded="false"{% endif %}
+          >
+            {{ item.label }}
+            {% if item.children %}
+            <span class="mobile-submenu-arrow transition-transform"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+            {% endif %}
+          </a>
+          {% if item.children %}
+          <ul class="mobile-submenu list-none pl-4 pb-4 hidden">
+            {% for child in item.children %}
+            <li>
+              <a href="{{ child.url|default('#') }}" class="block py-2.5 text-white/80 hover:text-white no-underline text-sm"
+                {% if child.linkTarget == '_blank' %}target="_blank" rel="noopener noreferrer"{% endif %}
+              >
+                {{ child.label }}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endfor %}
+        {% endif %}
+      </ul>
+    </nav>
+    <div class="px-6 pt-6 border-t border-white/20">
+      <a href="/search" class="flex items-center gap-2 py-3 text-inherit no-underline font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Search
+      </a>
+      <div class="custom-language-switcher py-3">
+        <span class="flex items-center gap-2">
+          <img alt="" class="rounded-sm w-5 h-auto" src="https://flagcdn.com/w40/{{ flag_country }}.png" width="20" height="15" loading="lazy">
+          <span>{{ locale_name(locale)|default('English') }}</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  
+  {% require_js %}
+  <script>
+  (function() {
+    var header = document.querySelector('#header-{{ module_id }}');
+    if (!header) return;
+    var inner = header.querySelector('.header-inner');
+    var triggers = header.querySelectorAll('.nav-dropdown-trigger');
+    var dropdowns = header.querySelectorAll('.mega-dropdown');
+    var mobileToggle = header.querySelector('.mobile-menu-toggle');
+    function getMobileDrawer() { return document.getElementById('mobile-drawer-{{ module_id }}'); }
+    function getMobileOverlay() { return document.getElementById('mobile-menu-{{ module_id }}'); }
+  
+    // Scroll: reduce height when scrolled
+    window.addEventListener('scroll', function() {
+      var scrolled = window.scrollY > 20;
+      if (inner) inner.setAttribute('data-scrolled', scrolled ? 'true' : 'false');
+      header.classList.toggle('scrolled', scrolled);
+    });
+  
+    // Desktop: click outside to close mega menu
+    document.addEventListener('mousedown', function(e) {
+      if (!header.contains(e.target)) {
+        triggers.forEach(function(t) { t.classList.remove('active'); t.setAttribute('aria-expanded', 'false'); });
+        dropdowns.forEach(function(d) { d.classList.remove('visible'); d.setAttribute('aria-hidden', 'true'); });
+      }
+    });
+  
+    triggers.forEach(function(trigger) {
+      // Use aria-controls to find the correct dropdown (more reliable than index)
+      var dropdownId = trigger.getAttribute('aria-controls');
+      var dropdown = dropdownId ? header.querySelector('#' + dropdownId) : null;
+      
+      if (!dropdown) {
+        console.warn('Dropdown not found for trigger:', trigger.textContent.trim(), 'aria-controls:', dropdownId);
+        return;
+      }
+      
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var isActive = this.classList.contains('active');
+        
+        // Close all dropdowns first
+        triggers.forEach(function(t) { 
+          t.classList.remove('active'); 
+          t.setAttribute('aria-expanded', 'false'); 
+        });
+        dropdowns.forEach(function(d) { 
+          d.classList.remove('visible'); 
+          d.setAttribute('aria-hidden', 'true');
+          d.style.display = 'none';
+          d.style.opacity = '0';
+          d.style.visibility = 'hidden';
+        });
+        
+        // Open clicked dropdown if it wasn't active
+        if (!isActive) {
+          console.log('Opening dropdown:', dropdownId, dropdown);
+          this.classList.add('active');
+          this.setAttribute('aria-expanded', 'true');
+          dropdown.style.display = 'block';
+          dropdown.style.opacity = '';
+          dropdown.style.visibility = '';
+          // Force reflow
+          dropdown.offsetHeight;
+          dropdown.classList.add('visible');
+          dropdown.setAttribute('aria-hidden', 'false');
+          console.log('Dropdown opened - computed styles:', {
+            display: window.getComputedStyle(dropdown).display,
+            opacity: window.getComputedStyle(dropdown).opacity,
+            visibility: window.getComputedStyle(dropdown).visibility,
+            zIndex: window.getComputedStyle(dropdown).zIndex
+          });
+        } else {
+          console.log('Closing dropdown:', dropdownId);
+          dropdown.classList.remove('visible');
+          dropdown.style.display = 'none';
+          dropdown.style.opacity = '0';
+          dropdown.style.visibility = 'hidden';
+        }
+      });
+    });
+  
+    if (mobileToggle) {
+      mobileToggle.addEventListener('click', function() {
+        var drawer = getMobileDrawer();
+        var overlay = getMobileOverlay();
+        if (!drawer || !overlay) return;
+        var open = drawer && drawer.classList.toggle('open');
+        if (overlay) overlay.classList.toggle('visible', !!open);
+        mobileToggle.querySelector('.mobile-menu-icon-open').classList.toggle('hidden', !!open);
+        mobileToggle.querySelector('.mobile-menu-icon-close').classList.toggle('hidden', !open);
+        document.body.style.overflow = open ? 'hidden' : '';
+        mobileToggle.setAttribute('aria-expanded', !!open);
+      });
+    }
+  
+    var overlay = getMobileOverlay();
+    if (overlay) {
+      overlay.addEventListener('click', function() {
+        var drawer = getMobileDrawer();
+        if (drawer) drawer.classList.remove('open');
+        overlay.classList.remove('visible');
+        if (mobileToggle) {
+          mobileToggle.querySelector('.mobile-menu-icon-open').classList.remove('hidden');
+          mobileToggle.querySelector('.mobile-menu-icon-close').classList.add('hidden');
+          mobileToggle.setAttribute('aria-expanded', 'false');
+        }
+        document.body.style.overflow = '';
+      });
+    }
+  
+    var drawerEl = getMobileDrawer();
+    if (drawerEl) {
+    drawerEl.querySelectorAll('[data-has-submenu]').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+        if (this.getAttribute('href') === '#' || !this.getAttribute('href')) e.preventDefault();
+        var sub = this.nextElementSibling;
+        var arrow = this.querySelector('.mobile-submenu-arrow');
+        if (sub && sub.classList.contains('mobile-submenu')) {
+          sub.classList.toggle('open');
+          if (arrow) arrow.classList.toggle('rotate-180');
+        }
+      });
+    });
+    }
+    
+    // Nested submenu toggle functionality
+    header.querySelectorAll('.mega-dropdown-menu-toggle').forEach(function(toggle) {
+      toggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var targetId = this.getAttribute('data-toggle-id');
+        var submenu = document.getElementById(targetId);
+        var isExpanded = this.getAttribute('aria-expanded') === 'true';
+        
+        if (submenu) {
+          if (isExpanded) {
+            // Collapse
+            submenu.classList.remove('open');
+            submenu.style.display = 'none';
+            this.setAttribute('aria-expanded', 'false');
+          } else {
+            // Expand - close siblings at same level first
+            var parentItem = this.closest('.mega-dropdown-menu-item, .mega-dropdown-submenu-item');
+            if (parentItem) {
+              var siblings = parentItem.parentElement.querySelectorAll('.mega-dropdown-submenu');
+              siblings.forEach(function(sibling) {
+                if (sibling !== submenu && sibling.closest(parentItem.parentElement)) {
+                  sibling.classList.remove('open');
+                  sibling.style.display = 'none';
+                  var siblingToggle = document.querySelector('[data-toggle-id="' + sibling.id + '"]');
+                  if (siblingToggle) {
+                    siblingToggle.setAttribute('aria-expanded', 'false');
+                  }
+                }
+              });
+            }
+            
+            submenu.classList.add('open');
+            submenu.style.display = 'block';
+            this.setAttribute('aria-expanded', 'true');
+          }
+        }
+      });
+    });
+  })();
+  </script>
+  {% end_require_js %}

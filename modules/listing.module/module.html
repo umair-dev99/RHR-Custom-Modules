@@ -1,0 +1,957 @@
+{# =====================================================================================================================
+  TAXONOMY LISTING (HUBDB) - COMPLETE FIXED VERSION
+  - Fixed foreign key filtering by using taxonomy NAMES instead of IDs
+  - All taxonomy values now display on cards when multiple selected
+===================================================================================================================== #}
+
+{# Unique module id #}
+{% set module_id = name ~ '_' ~ content.id %}
+
+    {# =============================
+      Settings
+    ============================= #}
+    {% set records_table_id = module.content.records_table|default('') %}
+    
+    {# Visibility #}
+    {% set show_image = module.content.column_visibility.show_image|default(true) %}
+    {% set show_name = module.content.column_visibility.show_name|default(true) %}
+    {% set show_job_title = module.content.column_visibility.show_job_title|default(true) %}
+    {% set show_location = module.content.column_visibility.show_location|default(true) %}
+    {% set show_bio = module.content.column_visibility.show_bio|default(false) %}
+    {% set show_email = module.content.column_visibility.show_email|default(true) %}
+    {% set show_department = module.content.column_visibility.show_department|default(true) %}
+    
+    {# Search config #}
+    {% set search_placeholder = module.content.search_settings.search_placeholder|default('Search ...') %}
+    {% set search_in_name = module.content.search_settings.search_in_name|default(true) %}
+    {% set search_in_job_title = module.content.search_settings.search_in_job_title|default(true) %}
+    {% set search_in_location = module.content.search_settings.search_in_location|default(true) %}
+    {% set search_in_bio = module.content.search_settings.search_in_bio|default(false) %}
+    {% set search_in_email = module.content.search_settings.search_in_email|default(true) %}
+    
+    {# Display mode #}
+    {% set mode = module.style.display_mode.mode|default('pagination') %}
+    {% set grid_columns = module.style.grid_settings.grid_columns|default('4')|int %}
+    {% set rows_per_page = module.style.grid_settings.rows_per_page|default(3)|int %}
+    {% set items_per_page = (grid_columns|int) * (rows_per_page|int) %}
+    
+    {% set carousel_items_per_view = module.style.carousel_settings.items_per_view|default(4)|int %}
+    {% set carousel_show_arrows = module.style.carousel_settings.show_arrows|default(true) %}
+    {% set carousel_indicators = module.style.carousel_settings.indicators|default('dots') %}
+    
+    {# =============================
+      Helpers
+    ============================= #}
+    {% macro slugify(value) -%}
+      {{ value|default('')|lower|trim|replace('&', 'and')|regex_replace('[^a-z0-9]+', '-')|regex_replace('(^-|-$)', '') }}
+    {%- endmacro %}
+    
+    {% macro label_from_table_name(table_name) -%}
+      {{ table_name|default('')|lower|replace('taxonamy_', '')|replace('taxonomay_', '')|replace('_', ' ')|trim|capitalize }}
+    {%- endmacro %}
+    
+    {% macro is_taxonomy_table(table_name) -%}
+      {% set n = table_name|default('')|lower|trim %}
+      {{ n.startswith('taxonomay_') or n.startswith('taxonamy_') }}
+    {%- endmacro %}
+    
+    {# =============================
+      Fetch records WITH foreign key data
+    ============================= #}
+    {% set records = [] %}
+    {% set records_table_info = null %}
+    {% set error_message = '' %}
+    
+    {% if records_table_id and records_table_id|trim != '' %}
+      {% set records_table_info = hubdb_table(records_table_id) %}
+      {# IMPORTANT: Fetch with columns to get foreign table data #}
+      {% set records = hubdb_table_rows(records_table_id, "designation,department,location,email,description,name,image") %}
+      {% if not records or records|length == 0 %}
+        {% set error_message = 'No data found in the selected HubDB records table.' %}
+      {% endif %}
+    {% else %}
+      {% set error_message = 'Please select a HubDB records table.' %}
+    {% endif %}
+    
+    {# =============================
+      Build taxonomy filter definitions (max 4)
+    ============================= #}
+    {% set ns = namespace(filters=[]) %}
+    
+    {% for filter_num in range(1, 5) %}
+      {% set filter_key = 'filter_' ~ filter_num %}
+      {% set filter_config = module.content.taxonomy_filters[filter_key] %}
+      
+      {% if filter_config and filter_config.table|default('')|trim != '' %}
+        {% set f_id = filter_config.table|trim %}
+        {% set f_info = hubdb_table(f_id) %}
+        
+        {% if f_info and f_info.name and is_taxonomy_table(f_info.name) %}
+          {% set f_slug = f_info.name|lower|replace('taxonamy_', '')|replace('taxonomay_', '') %}
+          {% set f_label = filter_config.dropdown_label|default('')|trim %}
+          {% set f_all = filter_config.all_label|default('')|trim %}
+          {% set f_record_col = filter_config.record_column|default('')|trim %}
+          {% set f_limit_used = filter_config.limit_to_used_rows|default(true) %}
+          
+          {% if f_label == '' %}
+            {% set f_label = label_from_table_name(f_info.name) %}
+          {% endif %}
+          
+          {% if f_all == '' %}
+            {% set f_all = 'All ' ~ f_label ~ 's' %}
+          {% endif %}
+          
+          {# Auto-detect column name if not provided #}
+          {% if f_record_col == '' %}
+            {% set tbl_lower = f_info.name|lower %}
+            {% if 'location' in tbl_lower %}
+              {% set f_record_col = 'location' %}
+            {% elif 'designation' in tbl_lower %}
+              {% set f_record_col = 'designation' %}
+            {% elif 'department' in tbl_lower %}
+              {% set f_record_col = 'department' %}
+            {% else %}
+              {% set f_record_col = f_slug %}
+            {% endif %}
+          {% endif %}
+          
+          {% set ns.filters = ns.filters + [{
+            "table_id": f_id,
+            "table_name": f_info.name,
+            "slug": f_slug,
+            "label": f_label,
+            "all_label": f_all,
+            "record_column": f_record_col,
+            "limit_to_used_rows": f_limit_used
+          }] %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    
+    {# =============================
+      Card macro - designation, department, location (support HubDB Designation/Department/Location casing)
+    ============================= #}
+    {% macro card_template(item, filters) %}
+      {% set item_name = item.name|default('') %}
+      {% set item_bio = item.description|default(item.Description|default('')) %}
+      {% set item_email = item.email|default('') %}
+
+      {# Designation(s) - HubDB may use Designation or designation #}
+      {% set des_ns = namespace(list=[]) %}
+      {% set des_raw = item.Designation|default(item.designation|default(none)) %}
+      {% if des_raw %}
+        {% if des_raw is iterable and des_raw is not string %}
+          {% for d in des_raw %}
+            {% if d and (d.name or d.label) %}
+              {% set des_ns.list = des_ns.list + [d.name|default(d.label|default(''))] %}
+            {% endif %}
+          {% endfor %}
+        {% elif des_raw.name or des_raw.label %}
+          {% set des_ns.list = des_ns.list + [des_raw.name|default(des_raw.label|default(''))] %}
+        {% endif %}
+      {% endif %}
+      {% set designation_values = des_ns.list %}
+      {% set item_job_title = designation_values|join(', ')|trim %}
+
+      {# Location(s) - HubDB may use Location or location #}
+      {% set loc_ns = namespace(list=[]) %}
+      {% set loc_raw = item.Location|default(item.location|default(none)) %}
+      {% if loc_raw %}
+        {% if loc_raw is iterable and loc_raw is not string %}
+          {% for loc in loc_raw %}
+            {% if loc and (loc.name or loc.label) %}
+              {% set loc_ns.list = loc_ns.list + [loc.name|default(loc.label|default(''))] %}
+            {% endif %}
+          {% endfor %}
+        {% elif loc_raw.name or loc_raw.label %}
+          {% set loc_ns.list = loc_ns.list + [loc_raw.name|default(loc_raw.label|default(''))] %}
+        {% endif %}
+      {% endif %}
+      {% set location_values = loc_ns.list %}
+      {% set location_text = location_values|join(', ')|trim %}
+
+      {# Department(s) - HubDB may use Department or department #}
+      {% set dep_ns = namespace(list=[]) %}
+      {% set dep_raw = item.Department|default(item.department|default(none)) %}
+      {% if dep_raw %}
+        {% if dep_raw is iterable and dep_raw is not string %}
+          {% for dep in dep_raw %}
+            {% if dep and (dep.name or dep.label) %}
+              {% set dep_ns.list = dep_ns.list + [dep.name|default(dep.label|default(''))] %}
+            {% endif %}
+          {% endfor %}
+        {% elif dep_raw.name or dep_raw.label %}
+          {% set dep_ns.list = dep_ns.list + [dep_raw.name|default(dep_raw.label|default(''))] %}
+        {% endif %}
+      {% endif %}
+      {% set department_values = dep_ns.list %}
+      {% set department_text = department_values|join(', ')|trim %}
+
+      {% set image_url = item.image.url|default(item.image.src|default('')) if item.image else '' %}
+
+      {# Build the card #}
+      <div class="rsg-js-card person-card"
+           data-search-name="{{ (item_name|lower)|escape }}"
+           data-search-job-title="{{ (item_job_title|lower)|escape }}"
+           data-search-location="{{ (location_text|lower)|escape }}"
+           data-search-bio="{{ (item_bio|lower)|escape }}"
+           data-search-email="{{ (item_email|lower)|escape }}"
+           {% for f in filters %}
+             {% set col_val = item[f.record_column]|default(item[f.record_column|lower]|default(none)) %}
+             {% set tax_ns = namespace(list=[]) %}
+             {% if col_val %}
+               {% if col_val is iterable and col_val is not string %}
+                 {% for c in col_val %}
+                   {% if c and (c.name or c.label) %}
+                     {% set tax_ns.list = tax_ns.list + [c.name|default(c.label|default(''))] %}
+                   {% endif %}
+                 {% endfor %}
+               {% elif col_val.name or col_val.label %}
+                 {% set tax_ns.list = [col_val.name|default(col_val.label|default(''))] %}
+               {% endif %}
+             {% endif %}
+             data-tax-{{ f.slug|escape }}="{{ (tax_ns.list|join(', ')|lower|trim)|escape }}"
+           {% endfor %}>
+        
+        {% if show_image %}
+        <div class="rsg-media-wrapper">
+          <div class="media-block standard">
+            {% if image_url and image_url|trim != '' %}
+              <img class="rsg-img" src="{{ image_url|escape }}" alt="{{ item_name|escape }}" loading="lazy">
+            {% else %}
+              <div class="rsg-img rsg-img--placeholder" aria-hidden="true"></div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+        
+        <div class="rsg-content-wrapper">
+          {% if show_name and item_name|trim != '' %}
+          <h3 class="rsg-title">{{ item_name }}</h3>
+          {% endif %}
+          
+          {# FIXED: Display designation if show_job_title is enabled #}
+          {% if show_job_title and designation_values|length > 0 %}
+          <div class="rsg-meta-wrapper">
+            <span class="rsg-tax-term rsg-role">
+              {% for value in designation_values %}
+                <span class="taxonomy-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </span>
+          </div>
+          {% endif %}
+          
+          {# FIXED: Display department if show_department is enabled #}
+          {% if show_department and department_values|length > 0 %}
+          <div class="rsg-meta-wrapper">
+            <span class="rsg-tax-term rsg-department">
+              {% for value in department_values %}
+                <span class="taxonomy-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </span>
+          </div>
+          {% endif %}
+          
+          {# FIXED: Display location if show_location is enabled #}
+          {% if show_location and location_values|length > 0 %}
+          <div class="rsg-meta-wrapper">
+            <span class="rsg-tax-term rsg-office">
+              {% for value in location_values %}
+                <span class="taxonomy-tag">{{ value }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </span>
+          </div>
+          {% endif %}
+          
+          {% if show_email and item_email|trim != '' %}
+          <div class="rsg-meta-wrapper">
+            <span class="rsg-tax-term rsg-email">{{ item_email }}</span>
+          </div>
+          {% endif %}
+          
+          {% if show_bio and item_bio|trim != '' %}
+          <div class="rsg-meta-wrapper">
+            <span class="rsg-tax-term rsg-bio">{{ item_bio|striptags|truncate(110) }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endmacro %}
+    
+    {# =============================
+      Output
+    ============================= #}
+    <div class="rsg-taxonomy-listing" id="taxonomy-listing-{{ module_id }}"
+         data-mode="{{ mode|escape }}"
+         data-grid-columns="{{ grid_columns }}"
+         data-items-per-page="{{ items_per_page }}"
+         data-carousel-items-per-view="{{ carousel_items_per_view }}"
+         data-carousel-indicators="{{ carousel_indicators|escape }}"
+         data-carousel-show-arrows="{{ carousel_show_arrows|tojson|escape }}">
+    
+      {% if error_message or records|length == 0 %}
+        <div class="rsg-empty-state">
+          <p class="rsg-empty-title">
+            {% if records_table_id and records|length == 0 %}
+              No records found
+            {% else %}
+              Configuration required
+            {% endif %}
+          </p>
+          <p class="rsg-empty-message">{{ error_message|default('No records found.') }}</p>
+        </div>
+      {% else %}
+    
+      <div class="container-xxl">
+        <div class="template-listing-page">
+          
+          <form class="rsg-search-filters rsg-js-search-filters"
+                action="{{ request.full_url|escape }}"
+                method="get"
+                data-module-id="{{ module_id }}">
+            
+            {# Taxonomy filters #}
+            {% for f in ns.filters %}
+              {% set term_rows = hubdb_table_rows(f.table_id) %}
+              
+              {# Limit to used rows if enabled #}
+              {% if f.limit_to_used_rows and term_rows and term_rows|length > 0 and records and records|length > 0 %}
+                {% set used_names = [] %}
+                {% for rec in records %}
+                  {% set foreign_data = rec[f.record_column]|default(rec[f.record_column|capitalize]|default(none)) %}
+                  {% if foreign_data %}
+                    {% if foreign_data is iterable %}
+                      {% for data in foreign_data %}
+                        {% if data.name and data.name not in used_names %}
+                          {% set used_names = used_names + [data.name] %}
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      {% if foreign_data.name and foreign_data.name not in used_names %}
+                        {% set used_names = used_names + [foreign_data.name] %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                {% endfor %}
+                
+                {% set filtered_terms = [] %}
+                {% for term in term_rows %}
+                  {% if term.name in used_names %}
+                    {% set filtered_terms = filtered_terms + [term] %}
+                  {% endif %}
+                {% endfor %}
+                
+                {% if filtered_terms and filtered_terms|length > 0 %}
+                  {% set term_rows = filtered_terms %}
+                {% endif %}
+              {% endif %}
+              
+              {% if term_rows and term_rows|length > 0 %}
+              <fieldset class="rsg-filter-fieldset rsg-fa rsg-js-filter-fieldset default">
+                <select class="rsg-js-filter-select rsg-fa"
+                        name="{{ f.slug|escape }}"
+                        aria-label="Filter dropdown for {{ f.slug|escape }}"
+                        data-filter-slug="{{ f.slug|escape }}">
+                  <option value="all">{{ f.all_label|escape }}</option>
+                  {% for term in term_rows %}
+                    {% if term and term.name and term.name|trim != '' %}
+                      <option value="{{ term.name|lower|escape }}">{{ term.name|escape }}</option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+              </fieldset>
+              {% endif %}
+            {% endfor %}
+            
+            <div class="rsg-form-buttons-filters">
+              <fieldset class="rsg-filter-fieldset rsg-fa search-box">
+                <input type="text"
+                       name="find"
+                       placeholder="{{ search_placeholder|escape }}"
+                       class="rsg-js-filter-search"
+                       aria-label="Search listing">
+              </fieldset>
+            </div>
+            
+            <div class="rsg-form-buttons">
+              <button class="rsg-filter-submit" type="submit">
+                <span>Search</span>
+              </button>
+              <button class="rsg-filters-reset rsg-js-reset" type="button">Reset</button>
+            </div>
+          </form>
+          
+          <div class="rsg-results-meta" aria-live="polite">
+            <span class="rsg-js-results-count">Showing {{ records|length }} records</span>
+          </div>
+          
+          {# Cards container #}
+          <div class="row gy-6xl has-pagination rsg-js-cards-wrap {% if mode == 'carousel' %}is-carousel{% endif %}">
+            <div class="rsg-cards-inner rsg-js-cards-inner"
+                 style="{% if mode == 'pagination' %}--rsg-cols: {{ grid_columns }};{% else %}--rsg-carousel-per-view: {{ carousel_items_per_view }};{% endif %}">
+              {% for item in records %}
+                {{ card_template(item, ns.filters) }}
+              {% endfor %}
+            </div>
+          </div>
+          
+          {# Pagination UI #}
+          {% if mode == 'pagination' %}
+          <nav aria-label="Pagination" class="rsg-pagination rsg-js-pagination" style="display:none;">
+            <button type="button" class="rsg-pagination-link rsg-fa prev rsg-js-prev" aria-label="Previous page" disabled></button>
+            <ul class="rsg-pagination-page-list rsg-js-pages"></ul>
+            <button type="button" class="rsg-pagination-link rsg-fa next rsg-js-next" aria-label="Next page"></button>
+          </nav>
+          {% endif %}
+          
+          {# Carousel UI #}
+          {% if mode == 'carousel' %}
+          <div class="rsg-carousel-controls rsg-js-carousel-controls" {% if not carousel_show_arrows %}style="display:none;"{% endif %}>
+            <button type="button" class="rsg-carousel-btn rsg-js-carousel-prev" aria-label="Previous">Prev</button>
+            <button type="button" class="rsg-carousel-btn rsg-js-carousel-next" aria-label="Next">Next</button>
+          </div>
+          <div class="rsg-carousel-indicators rsg-js-carousel-indicators" data-type="{{ carousel_indicators|escape }}"></div>
+          {% endif %}
+          
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    
+    {% require_css %}
+    <style>
+      .rsg-taxonomy-listing .container-xxl {
+        width: 100%;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      
+      .rsg-search-filters {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        margin-block: 2.5rem;
+      }
+      
+      .rsg-filter-fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      
+      .rsg-js-filter-select,
+      .rsg-js-filter-search {
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: #fff;
+        color: #111827;
+        font-size: 14px;
+      }
+      
+      .rsg-form-buttons {
+        display: flex;
+        gap: 10px;
+      }
+      
+      .rsg-filter-submit,
+      .rsg-filters-reset,
+      .rsg-carousel-btn {
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      
+      .rsg-filter-submit {
+        background: #111827;
+        color: #fff;
+        border-color: #111827;
+      }
+      
+      .rsg-results-meta {
+        margin: 10px 0 18px;
+        color: #374151;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      
+      .rsg-js-cards-inner {
+        display: grid;
+        gap: 24px;
+      }
+      
+      .rsg-js-cards-wrap:not(.is-carousel) .rsg-js-cards-inner {
+        grid-template-columns: repeat(var(--rsg-cols, 4), minmax(0, 1fr));
+      }
+      
+      .rsg-js-cards-wrap.is-carousel .rsg-js-cards-inner {
+        grid-auto-flow: column;
+        grid-auto-columns: calc((100% - (24px * (var(--rsg-carousel-per-view, 4) - 1))) / var(--rsg-carousel-per-view, 4));
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 8px;
+      }
+      
+      .rsg-js-cards-wrap.is-carousel .rsg-js-card {
+        scroll-snap-align: start;
+      }
+      
+      .rsg-js-card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+      
+      .rsg-js-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      }
+      
+      .rsg-img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        display: block;
+        border-radius: 10px;
+        background: #f3f4f6;
+      }
+      
+      .rsg-img--placeholder {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 10px;
+        background: #f3f4f6;
+      }
+      
+      .rsg-title {
+        margin: 12px 0 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #111827;
+      }
+      
+      .rsg-meta-wrapper {
+        margin-top: 6px;
+        color: #374151;
+        font-size: 13px;
+      }
+      
+      .rsg-tax-term {
+        display: block;
+        margin-bottom: 4px;
+      }
+      
+      /* Taxonomy tag styles for better display */
+      .taxonomy-tag {
+        display: inline-block;
+        background: #f3f4f6;
+        padding: 2px 8px;
+        border-radius: 4px;
+        margin-right: 4px;
+        margin-bottom: 4px;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      
+      .rsg-role .taxonomy-tag {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      
+      .rsg-department .taxonomy-tag {
+        background: #dcfce7;
+        color: #166534;
+      }
+      
+      .rsg-office .taxonomy-tag {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      
+      .rsg-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 28px 0 10px;
+        padding: 14px;
+        border-top: 1px solid #e5e7eb;
+      }
+      
+      .rsg-pagination-page-list {
+        list-style: none;
+        display: flex;
+        gap: 6px;
+        padding: 0;
+        margin: 0;
+      }
+      
+      .rsg-pagination-page-list button {
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 10px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      
+      .rsg-pagination-page-list button[aria-current="page"] {
+        background: #111827;
+        color: #fff;
+        border-color: #111827;
+      }
+      
+      .rsg-pagination-link {
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 999px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        cursor: pointer;
+      }
+      
+      .rsg-pagination-link:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      
+      .rsg-carousel-controls {
+        display: flex;
+        justify-content: end;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      
+      .rsg-carousel-indicators {
+        margin-top: 10px;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+      }
+      
+      .rsg-carousel-indicators .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #d1d5db;
+      }
+      
+      .rsg-carousel-indicators .dot.active {
+        background: #111827;
+      }
+      
+      @media (min-width: 992px) {
+        .rsg-search-filters {
+          flex-direction: row;
+          align-items: center;
+          margin-block: 5rem;
+          column-gap: 2rem;
+        }
+      }
+      
+      @media (max-width: 640px) {
+        .rsg-form-buttons {
+          width: 100%;
+        }
+        .rsg-filter-submit,
+        .rsg-filters-reset {
+          width: 100%;
+          justify-content: center;
+        }
+        .rsg-js-cards-wrap:not(.is-carousel) .rsg-js-cards-inner {
+          grid-template-columns: 1fr;
+        }
+        
+        .taxonomy-tag {
+          font-size: 11px;
+          padding: 2px 6px;
+        }
+      }
+    </style>
+    {% end_require_css %}
+    
+    {% require_js %}
+    <script>
+    (function() {
+      function parseTokens(raw) {
+        if (raw == null || raw === "" || raw === "undefined") return [];
+        var s = String(raw).trim();
+        if (!s) return [];
+        
+        return s
+          .split(",")
+          .map(function(t) { return t.trim(); })
+          .filter(function(t) { return t !== "" && t !== "undefined"; });
+      }
+    
+      document.addEventListener("DOMContentLoaded", function() {
+        var moduleId = "{{ module_id }}";
+        var root = document.getElementById("taxonomy-listing-" + moduleId);
+        if (!root) {
+          console.error("Root element not found for module:", moduleId);
+          return;
+        }
+    
+        console.log("Taxonomy listing initialized for module:", moduleId);
+    
+        var mode = root.getAttribute("data-mode") || "pagination";
+        var itemsPerPage = parseInt(root.getAttribute("data-items-per-page") || "12", 10);
+    
+        var form = root.querySelector(".rsg-js-search-filters");
+        var searchInput = root.querySelector(".rsg-js-filter-search");
+        var resetBtn = root.querySelector(".rsg-js-reset");
+        var resultCount = root.querySelector(".rsg-js-results-count");
+        var cardsWrap = root.querySelector(".rsg-js-cards-wrap");
+        var cardsInner = root.querySelector(".rsg-js-cards-inner");
+        var cards = Array.prototype.slice.call(root.querySelectorAll(".rsg-js-card"));
+    
+        var filterSelects = Array.prototype.slice.call(root.querySelectorAll(".rsg-js-filter-select"));
+        console.log("Found", filterSelects.length, "filter selects");
+        console.log("Found", cards.length, "cards");
+    
+        // Debug first card
+        if (cards.length > 0) {
+          var firstCard = cards[0];
+          console.log("First card data attributes:");
+          for (var i = 0; i < firstCard.attributes.length; i++) {
+            var attr = firstCard.attributes[i];
+            if (attr.name.startsWith("data-tax-") || attr.name.startsWith("data-search-")) {
+              console.log("  ", attr.name, "=", attr.value);
+            }
+          }
+        }
+    
+        var searchConfig = {
+          search_in_name: {{ search_in_name|tojson }},
+          search_in_job_title: {{ search_in_job_title|tojson }},
+          search_in_location: {{ search_in_location|tojson }},
+          search_in_bio: {{ search_in_bio|tojson }},
+          search_in_email: {{ search_in_email|tojson }}
+        };
+    
+        var currentPage = 1;
+    
+        function cardMatchesSearch(card, term) {
+          if (!term) return true;
+          var t = term.toLowerCase();
+          
+          if (searchConfig.search_in_name) {
+            var name = (card.getAttribute("data-search-name") || "").toLowerCase();
+            if (name.includes(t)) return true;
+          }
+          if (searchConfig.search_in_job_title) {
+            var jobTitle = (card.getAttribute("data-search-job-title") || "").toLowerCase();
+            if (jobTitle.includes(t)) return true;
+          }
+          if (searchConfig.search_in_location) {
+            var location = (card.getAttribute("data-search-location") || "").toLowerCase();
+            if (location.includes(t)) return true;
+          }
+          if (searchConfig.search_in_bio) {
+            var bio = (card.getAttribute("data-search-bio") || "").toLowerCase();
+            if (bio.includes(t)) return true;
+          }
+          if (searchConfig.search_in_email) {
+            var email = (card.getAttribute("data-search-email") || "").toLowerCase();
+            if (email.includes(t)) return true;
+          }
+          return false;
+        }
+    
+        function cardMatchesFilters(card) {
+          for (var i = 0; i < filterSelects.length; i++) {
+            var sel = filterSelects[i];
+            var slug = sel.getAttribute("data-filter-slug");
+            var chosen = sel.value;
+            
+            if (!slug || !chosen || chosen === "all") {
+              continue;
+            }
+            
+            var dataAttrName = "data-tax-" + slug;
+            var raw = card.getAttribute(dataAttrName);
+            
+            // If card doesn't have this data attribute at all
+            if (raw === null || raw === "" || raw === "undefined") {
+              return false;
+            }
+            
+            // Check if the selected value exists in the comma-separated list
+            var tokens = raw.toLowerCase().split(", ");
+            var chosenLower = chosen.toLowerCase();
+            
+            if (tokens.indexOf(chosenLower) === -1) {
+              return false;
+            }
+          }
+          return true;
+        }
+    
+        function getMatchingCards() {
+          var searchTerm = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase().trim();
+          console.log("Search term:", searchTerm || "(empty)");
+          
+          var matching = cards.filter(function(card) {
+            var matchesSearch = cardMatchesSearch(card, searchTerm);
+            var matchesFilters = cardMatchesFilters(card);
+            return matchesSearch && matchesFilters;
+          });
+          
+          console.log("Total matching cards:", matching.length, "out of", cards.length);
+          return matching;
+        }
+    
+        function renderPagination(totalItems) {
+          var pagination = root.querySelector(".rsg-js-pagination");
+          if (!pagination) return;
+    
+          var prevBtn = pagination.querySelector(".rsg-js-prev");
+          var nextBtn = pagination.querySelector(".rsg-js-next");
+          var pagesUl = pagination.querySelector(".rsg-js-pages");
+          if (!prevBtn || !nextBtn || !pagesUl) return;
+    
+          var totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+          if (currentPage > totalPages) currentPage = totalPages;
+    
+          if (totalItems <= itemsPerPage) {
+            pagination.style.display = "none";
+            return;
+          }
+          pagination.style.display = "flex";
+    
+          pagesUl.innerHTML = "";
+          for (var i = 1; i <= totalPages; i++) {
+            var li = document.createElement("li");
+            li.className = "page-item numeric";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = String(i);
+            if (i === currentPage) btn.setAttribute("aria-current", "page");
+            (function(pageNo) {
+              btn.addEventListener("click", function() {
+                currentPage = pageNo;
+                update();
+              });
+            })(i);
+            li.appendChild(btn);
+            pagesUl.appendChild(li);
+          }
+    
+          prevBtn.disabled = currentPage === 1;
+          nextBtn.disabled = currentPage === totalPages;
+    
+          prevBtn.onclick = function() {
+            if (currentPage > 1) {
+              currentPage--;
+              update();
+            }
+          };
+          nextBtn.onclick = function() {
+            if (currentPage < totalPages) {
+              currentPage++;
+              update();
+            }
+          };
+        }
+    
+        function update() {
+          console.log("=== UPDATE FUNCTION CALLED ===");
+          var matching = getMatchingCards();
+    
+          // Hide all first
+          cards.forEach(function(c) { c.style.display = "none"; });
+    
+          if (mode === "pagination") {
+            var totalPages = Math.max(1, Math.ceil(matching.length / itemsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+            var start = (currentPage - 1) * itemsPerPage;
+            var end = Math.min(start + itemsPerPage, matching.length);
+            
+            // Show matching cards for current page
+            for (var i = start; i < end && i < matching.length; i++) {
+              matching[i].style.display = "";
+            }
+            
+            renderPagination(matching.length);
+            if (resultCount) {
+              var displayText = matching.length > 0 
+                ? "Showing " + (start + 1) + "-" + end + " of " + matching.length + " results" 
+                : "Showing 0 results";
+              resultCount.textContent = displayText;
+            }
+          } else {
+            // Carousel mode - show all matching cards
+            matching.forEach(function(card) { card.style.display = ""; });
+            if (resultCount) {
+              resultCount.textContent = "Showing " + matching.length + " results";
+            }
+          }
+          
+          console.log("Update complete. Showing", matching.length, "cards");
+        }
+    
+        // Event Listeners
+        if (form) {
+          form.addEventListener("submit", function(e) {
+            console.log("Form submitted");
+            e.preventDefault();
+            currentPage = 1;
+            update();
+          });
+        }
+    
+        if (searchInput) {
+          var t;
+          searchInput.addEventListener("input", function() {
+            window.clearTimeout(t);
+            t = window.setTimeout(function() {
+              console.log("Search input changed");
+              currentPage = 1;
+              update();
+            }, 250);
+          });
+        }
+    
+        filterSelects.forEach(function(sel) {
+          sel.addEventListener("change", function() {
+            console.log("Filter select changed:", this.name, "value:", this.value);
+            currentPage = 1;
+            update();
+          });
+        });
+    
+        if (resetBtn) {
+          resetBtn.addEventListener("click", function() {
+            console.log("Reset button clicked");
+            filterSelects.forEach(function(sel) { 
+              sel.value = "all"; 
+              // Trigger change event
+              var event = new Event('change', { bubbles: true });
+              sel.dispatchEvent(event);
+            });
+            if (searchInput) searchInput.value = "";
+            currentPage = 1;
+            update();
+          });
+        }
+    
+        // Initial update
+        console.log("Initial update...");
+        update();
+      });
+    })();
+    </script>
+    {% end_require_js %}

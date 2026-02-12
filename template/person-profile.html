@@ -1,0 +1,642 @@
+<!--
+  templateType: "page"
+  isAvailableForNewContent: true
+  label: Person Profile
+-->
+{# Person Profile – Dynamic HubDB row; UI matches TEST.html, responsive #}
+<!doctype html>
+<html lang="{{ html_lang|default('en') }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>{{ dynamic_page_hubdb_row.name|default(page_meta.html_title)|escape }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {{ standard_header_includes }}
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        background: #FFFCFA;
+        font-family: 'Untitled Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+        color: #432C17;
+      }
+      .page-wrapper { max-width: 1440px; margin: 0 auto; width: 100%; background: #FFFCFA; }
+      .hero {
+        position: relative;
+        width: 100%;
+        min-height: 400px;
+        background: radial-gradient(68.2% 392.83% at 68.2% 54.15%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.5) 100%),
+                    radial-gradient(70.9% 408.41% at 70.9% 59.25%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.8) 100%),
+                    #392F2E;
+        background-blend-mode: normal, multiply, normal;
+        color: #F7F3F2;
+        overflow: hidden;
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background-image: radial-gradient(#D8C6C4 1px, transparent 1px);
+        background-size: 30px 30px;
+        opacity: 0.15;
+        pointer-events: none;
+      }
+      .hero-flex {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        justify-content: space-between;
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        min-height: 400px;
+        padding: clamp(3rem, 8vw, 4.5rem) clamp(1.5rem, 4vw, 2.5rem) 0;
+      }
+      .hero-left { flex: 1 1 45%; min-width: min(320px, 100%); padding-right: clamp(1rem, 2vw, 2rem); display: flex; flex-direction: column; justify-content: center; }
+      .breadcrumb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 15;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        font-size: clamp(0.75rem, 2vw, 0.8125rem);
+        opacity: 0.8;
+        padding: clamp(1.5rem, 4vw, 2.5rem) 0 0 clamp(1.5rem, 4vw, 2.5rem);
+        margin: 0;
+      }
+      .breadcrumb a, .breadcrumb span { color: #F7F3F2; text-decoration: none; }
+      .breadcrumb a:hover { text-decoration: underline; }
+      .hero-name {
+        font-family: 'Untitled Serif', Georgia, 'Times New Roman', serif;
+        font-weight: 500;
+        font-size: clamp(2rem, 6vw, 3.5rem);
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        color: #F7F3F2;
+        margin-bottom: 0.75rem;
+      }
+      .hero-title {
+        font-size: clamp(1.125rem, 3vw, 1.5rem);
+        font-weight: 400;
+        line-height: 1.3;
+        letter-spacing: -0.25px;
+        color: #F7F3F2;
+        margin-bottom: 1.5rem;
+      }
+      .location-section { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+      .location-icon { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+      .location-icon svg { width: 11px; height: 16px; display: block; }
+      .location-text { font-size: clamp(1rem, 2.5vw, 1.125rem); font-weight: 400; color: #F7F3F2; }
+      .social-links { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+      .social-link, .email-link {
+        width: clamp(40px, 10vw, 48px);
+        height: clamp(40px, 10vw, 48px);
+        background: #432C17;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+        color: #fff;
+        text-decoration: none;
+      }
+      .social-link:hover, .email-link:hover { background: #5a3e28; color: #fff; }
+      .social-link svg { width: 20px; height: 20px; fill: currentColor; }
+      .email-link svg { width: 26px; height: 19px; display: block; fill: white; stroke: white; }
+      .hero-right {
+        flex: 1 1 40%;
+        min-width: min(300px, 100%);
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-end;
+      }
+      .hero-image-wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      .hero-image-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: bottom center;
+        display: block;
+        vertical-align: bottom;
+      }
+      .details-section {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: clamp(2rem, 5vw, 4rem) clamp(1.2rem, 4vw, 2rem);
+        background: #FFFCFA;
+      }
+      .bio-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: clamp(2rem, 4vw, 3rem);
+        margin-bottom: clamp(2rem, 5vw, 4rem);
+      }
+      .bio-grid-divider {
+        display: none;
+        width: 1px;
+        min-height: 100%;
+        background: rgba(142, 122, 120, 0.7);
+        align-self: stretch;
+        justify-self: center;
+      }
+      @media (min-width: 900px) {
+        .bio-grid { grid-template-columns: 65fr auto 35fr; gap: 2rem 3rem; }
+        .bio-grid-divider { display: block; align-self: stretch; }
+      }
+      .bio-headline {
+        font-family: 'Untitled Serif', Georgia, serif;
+        font-size: clamp(1.75rem, 4vw, 2.25rem);
+        font-weight: 400;
+        line-height: 1.2;
+        letter-spacing: -0.005em;
+        color: #FF463A;
+        margin-bottom: clamp(20px, 2.5vw, 24px);
+      }
+      .bio-paragraph {
+        font-size: clamp(1rem, 2vw, 1.125rem);
+        line-height: 1.6;
+        color: #432C17;
+        white-space: pre-line;
+      }
+      .bio-paragraph p { margin-bottom: 1rem; }
+      .bio-right { display: flex; flex-direction: column; gap: 2.5rem; }
+      .block-title {
+        font-family: 'Untitled Serif', Georgia, serif;
+        font-size: clamp(1.75rem, 4vw, 2.25rem);
+        font-weight: 400;
+        color: #FF463A;
+        margin-bottom: 1rem;
+        line-height: 1.2;
+      }
+      .expertise-list, .languages-list, .panel-list {
+        font-size: clamp(1rem, 2vw, 1.125rem);
+        line-height: 1.7;
+        color: #432C17;
+        white-space: pre-line;
+        list-style: none;
+      }
+      .panel-list li { position: relative; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+      .panel-list li::before { content: "•"; position: absolute; left: 0; color: #FF463A; }
+      /* Override HubDB rich text so it uses our design only (no default editor styles) */
+      .profile-richtext {
+        font-size: clamp(1rem, 2vw, 1.125rem);
+        line-height: 1.7;
+        color: #432C17;
+        font-family: inherit;
+      }
+      .profile-richtext,
+      .profile-richtext * {
+        box-sizing: border-box;
+      }
+      .profile-richtext p,
+      .profile-richtext div {
+        margin: 0 0 0.75rem 0;
+        padding: 0;
+        font-size: inherit;
+        line-height: inherit;
+        color: inherit;
+        font-weight: inherit;
+      }
+      .profile-richtext p:last-child,
+      .profile-richtext div:last-child { margin-bottom: 0; }
+      .profile-richtext ul,
+      .profile-richtext ol {
+        list-style: none !important;
+        list-style-type: none !important;
+        margin: 0 0 0.75rem 0;
+        padding: 0;
+      }
+      .profile-richtext li {
+        position: relative;
+        padding-left: 1.25rem;
+        margin-bottom: 0.5rem;
+        font-size: inherit;
+        line-height: inherit;
+        color: inherit;
+        list-style: none !important;
+      }
+      /* Single bullet: only direct ul > li (avoids double bullets from nested or CMS styles) */
+      .profile-richtext ul > li::before {
+        content: "•";
+        position: absolute;
+        left: 0;
+        color: #FF463A;
+      }
+      .profile-richtext ul ul > li::before { content: "◦"; }
+      .profile-richtext ol {
+        counter-reset: item;
+      }
+      .profile-richtext ol > li {
+        counter-increment: item;
+        padding-left: 1.75rem;
+      }
+      .profile-richtext ol > li::before {
+        content: counter(item) ".";
+        position: absolute;
+        left: 0;
+        color: #FF463A;
+        font-weight: 500;
+      }
+      /* Education block: ensure no duplicate bullets */
+      .languages-block .profile-richtext ul,
+      .languages-block .profile-richtext ol {
+        list-style: none !important;
+        padding-left: 0;
+      }
+      .languages-block .profile-richtext ul > li::before { content: "•"; }
+      .profile-richtext strong, .profile-richtext b { font-weight: 700; color: inherit; }
+      .profile-richtext em, .profile-richtext i { font-style: italic; color: inherit; }
+      .profile-richtext a {
+        color: #FF463A;
+        text-decoration: underline;
+      }
+      .profile-richtext a:hover { color: #432C17; }
+      .profile-richtext h1, .profile-richtext h2, .profile-richtext h3,
+      .profile-richtext h4, .profile-richtext h5, .profile-richtext h6 {
+        font-family: 'Untitled Serif', Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+        color: #432C17;
+        margin: 0 0 0.5rem 0;
+        line-height: 1.3;
+      }
+      .quote-section {
+        display: flex;
+        gap: 1.5rem;
+        margin: clamp(2rem, 4vw, 4rem) 0;
+        align-items: stretch;
+      }
+      .quote-red-line { width: 2px; background: #FF463A; flex-shrink: 0; }
+      .quote-content { flex: 1; position: relative; }
+      .quote-open, .quote-close {
+        font-size: clamp(2rem, 6vw, 3.5rem);
+        line-height: 1;
+        color: #FF463A;
+        position: absolute;
+      }
+      .quote-open { top: -0.5rem; left: -0.75rem; }
+      .quote-close { bottom: -1.5rem; right: 1rem; }
+      .quote-text {
+        font-family: 'Untitled Serif', Georgia, serif;
+        font-size: clamp(1.5rem, 4vw, 3rem);
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        color: #432C17;
+        margin-bottom: 1.5rem;
+        padding-left: 2rem;
+      }
+      .quote-author {
+        font-size: clamp(1rem, 2.5vw, 1.5rem);
+        font-weight: 700;
+        line-height: 1.3;
+        color: #432C17;
+        padding-left: 2rem;
+      }
+      .pattern-divider {
+        width: 100%;
+        height: 60px;
+        margin: clamp(2rem, 4vw, 3rem) 0;
+        overflow: hidden;
+        display: block;
+        background-color: #000;
+      }
+      .pattern-divider img,
+      .pattern-divider svg {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+      .pattern-divider svg {
+        min-width: 100%;
+        min-height: 100%;
+      }
+      .more-people-title {
+        font-family: 'Untitled Serif', Georgia, serif;
+        font-size: clamp(2rem, 6vw, 3.375rem);
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: -0.01em;
+        color: #FF463A;
+        opacity: 0.9;
+        margin-bottom: 2.5rem;
+      }
+      .template-selector {
+        background: #f0f9ff;
+        border-bottom: 1px solid #bae6fd;
+        padding: 12px 0;
+        font-size: 14px;
+      }
+      .template-selector .container { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; max-width: 1200px; margin: 0 auto; }
+      @media (max-width: 900px) {
+        .hero-flex { flex-direction: column; min-height: auto; padding: 2rem 1.5rem; }
+        .hero-left { padding-right: 0; margin-bottom: 2rem; }
+        .hero-right { justify-content: center; align-items: center; }
+        .hero-image-wrapper { height: auto; min-height: 0; max-height: none; }
+        .hero-image-wrapper img { object-fit: contain; }
+        .quote-section { flex-direction: column; gap: 1rem; }
+        .quote-red-line { width: 100%; height: 2px; }
+        .quote-text, .quote-author { padding-left: 1rem; }
+      }
+      @media (max-width: 640px) {
+        .hero-flex { padding: 1.5rem 1.2rem; }
+        .details-section { padding: 2rem 1.2rem; }
+        .breadcrumb { margin-bottom: 1.5rem; font-size: 0.75rem; }
+        .quote-open, .quote-close { font-size: 2.8rem; }
+      }
+    </style>
+  </head>
+  <body class="{{ builtin_body_classes }}">
+
+{% module "site_header" path="../modules/header.module" %}
+
+{% set row = dynamic_page_hubdb_row|default(none) %}
+
+{% if not row %}
+  <main class="page-wrapper" style="padding: 60px 20px;">
+    <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+      <h1 style="font-size: 2rem; font-weight: 700; color: #432C17; margin-bottom: 16px;">No Profile Data Found</h1>
+      <p style="color: #666; margin-bottom: 30px;">This template expects a HubDB dynamic row (dynamic_page_hubdb_row).</p>
+      <a href="/" style="display: inline-block; background: #432C17; color: white; padding: 12px 24px; text-decoration: none; font-weight: 500;">Return to Home</a>
+    </div>
+  </main>
+{% else %}
+
+  {% set name = row.name|default('') %}
+  {% set email = row.email|default('') %}
+  {% set description = row.description|default(row.Description|default('')) %}
+  {% set phone = row.phone|default('') %}
+
+  {% set des_ns = namespace(list=[]) %}
+  {% set des_raw = row.Designation|default(row.designation|default(none)) %}
+  {% if des_raw %}
+    {% if des_raw is iterable and des_raw is not string %}
+      {% for d in des_raw %}
+        {% if d and (d.name or d.label) %}
+          {% set des_ns.list = des_ns.list + [d.name|default(d.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif des_raw.name or des_raw.label %}
+      {% set des_ns.list = des_ns.list + [des_raw.name|default(des_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set job_titles = des_ns.list %}
+
+  {% set loc_ns = namespace(list=[]) %}
+  {% set loc_raw = row.Location|default(row.location|default(none)) %}
+  {% if loc_raw %}
+    {% if loc_raw is iterable and loc_raw is not string %}
+      {% for loc in loc_raw %}
+        {% if loc and (loc.name or loc.label) %}
+          {% set loc_ns.list = loc_ns.list + [loc.name|default(loc.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif loc_raw.name or loc_raw.label %}
+      {% set loc_ns.list = loc_ns.list + [loc_raw.name|default(loc_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set location_text = loc_ns.list|join(', ')|trim %}
+
+  {% set skills_ns = namespace(list=[]) %}
+  {% set skills_raw = row.special_skills|default(none) %}
+  {% if skills_raw %}
+    {% if skills_raw is iterable and skills_raw is not string %}
+      {% for skill in skills_raw %}
+        {% if skill and (skill.name or skill.label) %}
+          {% set skills_ns.list = skills_ns.list + [skill.name|default(skill.label|default(''))] %}
+        {% endif %}
+      {% endfor %}
+    {% elif skills_raw.name or skills_raw.label %}
+      {% set skills_ns.list = skills_ns.list + [skills_raw.name|default(skills_raw.label|default(''))] %}
+    {% endif %}
+  {% endif %}
+  {% set special_skills = skills_ns.list %}
+
+  {% set education_raw = row.education|default(none) %}
+  {% if education_raw is mapping %}
+    {% set education = education_raw.value|default(education_raw.html|default(education_raw.body|default(''))) %}
+  {% elif education_raw is none or education_raw == '' %}
+    {% set education = '' %}
+  {% else %}
+    {% set education = education_raw|string %}
+  {% endif %}
+  {% set passions = row.passions|default('') %}
+  {% set focus_areas = row.focus_areas|default('') %}
+  {% set philosophy_raw = row.philosophy|default(none) %}
+  {% if philosophy_raw is mapping %}
+    {% set quote_text = philosophy_raw.value|default(philosophy_raw.html|default(philosophy_raw.body|default(''))) %}
+  {% elif philosophy_raw is none or philosophy_raw == '' %}
+    {% set quote_text = '' %}
+  {% else %}
+    {% set quote_text = philosophy_raw|string %}
+  {% endif %}
+  {% set quote_author = 'RHR International' %}
+
+  {% set image_url = '' %}
+  {% if row.image %}
+    {% set image_url = row.image.url|default(row.image.src|default('')) %}
+  {% endif %}
+
+  {% if is_draft %}
+  <div class="template-selector">
+    <div class="container">
+      <span style="color: #0369a1; font-size: 14px;"><strong>Dynamic Profile Template:</strong> Person Profile</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="page-wrapper">
+    <div class="hero">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/profiles">Our People</a>
+        <span aria-hidden="true">/</span>
+        <span>{{ name|default('Profile') }}</span>
+      </nav>
+      <div class="hero-flex">
+        <div class="hero-left">
+          {% if name %}
+          <h1 class="hero-name">{{ name }}</h1>
+          {% endif %}
+          {% if job_titles and job_titles|length > 0 %}
+          <p class="hero-title">{{ job_titles|join(', ') }}</p>
+          {% endif %}
+          {% if location_text %}
+          <div class="location-section">
+            <span class="location-icon" aria-hidden="true">
+              <svg width="11" height="16" viewBox="0 0 11 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M4.87492 15.422C5.08139 15.7193 5.20318 16 5.50066 16C5.79814 16 5.91921 15.72 6.1257 15.4227C8.66077 11.7775 11 8.41295 11 5.68364C11 2.54487 8.53768 0 5.5 0C2.46232 0 0 2.54487 0 5.68438C0 8.41295 2.33985 11.7775 4.87492 15.422ZM5.49996 2.84434C7.93846 2.84434 9.16908 5.90644 7.4423 7.69111C5.71557 9.47572 2.75274 8.20399 2.75274 5.68366C2.75274 4.11607 3.98322 2.84434 5.49996 2.84434Z" fill="white"/>
+              </svg>
+            </span>
+            <span class="location-text">{{ location_text }}</span>
+          </div>
+          {% endif %}
+          <div class="social-links">
+            {% if email and email|trim != '' %}
+            <a class="email-link" href="mailto:{{ email|escape }}" aria-label="Email">
+              <svg width="26" height="19" viewBox="0 0 26 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M0.879301 0.5H25.1207C25.3304 0.5 25.5 0.662189 25.5 0.861732V18.1373C25.5 18.3378 25.3304 18.5 25.1207 18.5H0.879301C0.669604 18.5 0.5 18.3378 0.5 18.1373L0.501028 0.862738C0.501028 0.662212 0.670634 0.501006 0.880329 0.501006L0.879301 0.5ZM1.2586 17.1701L9.07697 9.50014L1.2586 1.83017V17.1701ZM9.60432 10.017L1.69648 17.7756H24.214L16.1706 10.022C15.155 10.9991 14.1374 11.9752 13.1176 12.9473C12.9686 13.0869 12.729 13.083 12.5831 12.9405L9.60427 10.0182L9.60432 10.017ZM16.7032 9.50882L24.7437 17.2596L24.7427 1.74046C22.0617 4.32756 19.3871 6.92473 16.7022 9.50983L16.7032 9.50882ZM1.69569 1.22434L12.8558 12.1727L24.2132 1.22434H1.69569Z" fill="white" stroke="white" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            {% endif %}
+            {% if row.linkedin and row.linkedin|trim != '' %}
+            <a class="social-link" href="{{ row.linkedin|escape }}" target="_blank" rel="noopener" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="hero-image-wrapper">
+            {% if image_url and image_url|trim != '' %}
+            <img src="{{ image_url|escape }}" alt="{{ name|escape }}" loading="eager">
+            {% else %}
+            <div style="width:100%;height:100%;min-height:280px;background:transparent;display:flex;align-items:center;justify-content:center;">
+              <span style="font-size:4rem;color:rgba(255,255,255,0.4);" aria-hidden="true">👤</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="details-section">
+      <div class="bio-grid">
+        <div class="bio-left">
+          {% if description and description|trim != '' %}
+          <div class="bio-headline">
+            {{ name|default('') }}{% if job_titles and job_titles|length > 0 %} – {{ job_titles|join(', ') }}{% endif %}
+          </div>
+          <div class="bio-paragraph">
+            {% if description contains '<p>' or description contains '<div>' %}
+              <div class="profile-richtext">{{ description|richtext }}</div>
+            {% else %}
+              {% for paragraph in description|split('\n') %}
+                {% if paragraph|trim %}<p>{{ paragraph|trim }}</p>{% endif %}
+              {% endfor %}
+            {% endif %}
+          </div>
+          {% endif %}
+          {% if quote_text|trim != '' %}
+          <div class="quote-section">
+            <div class="quote-red-line"></div>
+            <div class="quote-content">
+              <span class="quote-open" aria-hidden="true">"</span>
+              <div class="quote-text">{{ quote_text|striptags|trim|replace("\n", "<br>")|safe }}</div>
+              {% if name or quote_author %}
+              <div class="quote-author">
+                {% if name %}{{ name|escape }}{% endif %}
+                {% if name and quote_author %}<br>{% endif %}
+                {% if quote_author %}{{ quote_author }}{% endif %}
+              </div>
+              {% endif %}
+              <span class="quote-close" aria-hidden="true">"</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <div class="bio-grid-divider" aria-hidden="true"></div>
+        <div class="bio-right">
+          {% if focus_areas and focus_areas|trim != '' %}
+          <div class="expertise-block">
+            <div class="block-title">Focus Areas</div>
+            <ul class="panel-list">
+              {% for area in focus_areas|split('\n') %}
+                {% if area|trim %}<li>{{ area|trim }}</li>{% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          {% if special_skills and special_skills|length > 0 %}
+          <div class="expertise-block">
+            <div class="block-title">Special Skills</div>
+            <ul class="panel-list">
+              {% for skill in special_skills %}<li>{{ skill }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          {% if row.education is string and row.education|trim != '' or row.education is mapping %}
+          <div class="languages-block">
+            <div class="block-title">Education</div>
+            <div class="profile-richtext languages-list">
+              {% if row.education is mapping %}
+                {{ (row.education.value|default(row.education.html|default(row.education.body|default(''))))|richtext }}
+              {% else %}
+                {{ row.education|richtext }}
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% if passions and passions|trim != '' %}
+          <div class="languages-block">
+            <div class="block-title">Passions</div>
+            <div class="languages-list">{{ passions }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% set pattern_divider_src = get_asset_url("template/images/pattern-divider.png")|default(get_asset_url("images/pattern-divider.png"))|trim %}
+      <div class="pattern-divider" role="img" aria-hidden="true">
+        {% if pattern_divider_src %}
+        <img src="{{ pattern_divider_src }}" alt="" width="1200" height="60" loading="lazy">
+        {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="60" viewBox="0 0 1200 60" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="pattern-divider-{{ content.id }}" patternUnits="userSpaceOnUse" width="24" height="20">
+              <line x1="0" y1="0" x2="24" y2="20" stroke="#FF463A" stroke-width="1" opacity="0.9"/>
+              <line x1="12" y1="0" x2="36" y2="20" stroke="#404040" stroke-width="1" opacity="0.8"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="#000"/>
+          <rect width="100%" height="100%" fill="url(#pattern-divider-{{ content.id }})"/>
+        </svg>
+        {% endif %}
+      </div>
+
+      <h2 class="more-people-title">More people</h2>
+      {% dnd_area "person_profile_bottom" label="More people listing" %}
+        {% dnd_section %}
+          {% dnd_column width=12 %}
+            {% dnd_module path="../modules/taxonomy-listing.module" label="Team Listing" %}
+            {% end_dnd_module %}
+          {% end_dnd_column %}
+        {% end_dnd_section %}
+      {% end_dnd_area %}
+    </div>
+  </div>
+
+{% endif %}
+
+{% require_css %}
+<style>
+  html { scroll-behavior: smooth; }
+  ::selection { background: rgba(67, 44, 23, 0.15); }
+</style>
+{% end_require_css %}
+
+{% require_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var backLink = document.querySelector('.breadcrumb a[href]');
+    if (backLink && backLink.getAttribute('href') === '') {
+      backLink.setAttribute('href', '/our-people');
+    }
+  });
+</script>
+{% end_require_js %}
+
+{% module "site_footer" path="../modules/footer.module" %}
+{{ standard_footer_includes }}
+  </body>
+</html>

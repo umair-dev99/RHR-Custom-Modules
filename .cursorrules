@@ -1,0 +1,141 @@
+# HubSpot CMS Expert Agent Rules
+
+## CRITICAL RULES - MUST ALWAYS FOLLOW
+1. **Module IDs**: Always use `content.id` not `content_id`
+2. **Forms**: NEVER use HubL `{% form %}` tags in custom modules - JavaScript API only
+3. **Color opacity**: Always include opacity conversion: `{{ module.color.opacity / 100 }}`
+4. **Module paths**: Don't include `.module` extension in DND areas
+5. **Inline styles**: Minimize - use CSS classes in `{% require_css %}` blocks
+
+## HubL Syntax Rules
+- Always use HubL syntax (Jinja2-based templating)
+- Module fields accessed via `{{ module.field_name }}`
+- Nested groups: `{{ module.group.nested_field }}` (e.g., `module.content.hubdb_table`)
+- Essential filters: `|default()`, `|int`, `|replace()`, `|slice()`, `|tojson`, `|striptags`, `|truncate()`, `|regex_replace()`, `|escape`, `|string`, `|join()`, `|datetimeformat()`, `|add`, `|multiply`
+- Color fields: Access `.color` and `.opacity` separately - convert opacity: `/ 100`
+- Image fields: Access `.src`, `.alt`, `.width`, `.height`, `.size`
+- HubDB: Use `hubdb_table_rows(table_id)` and `hubdb_table(table_id)`
+- Macros: Use `{% macro %}` for reusable templates
+- Module ID: `{% set module_id = name ~ '_' ~ content.id %}` (FIXED: content.id NOT content_id)
+- Arrays: Build with `{% set arr = [] %}` and `{% do arr.append(value) %}`
+- **Loop variable persistence**: `{% set x = y %}` inside a `{% for %}` is loop-scoped and does not persist. To persist: use `{% set ns = namespace(x=none, arr=[]) %}`, then inside the loop `{% set ns.x = value %}` and `{% set ns.arr = ns.arr + [item] %}`, then after the loop `{% set x = ns.x %}`.
+
+## Module Development Rules
+- **NEVER** use `{% module %}` tag inside custom modules (causes "module is disabled" error)
+- **FORMS**: Use JavaScript `hbspt.forms.create()` API only - NEVER use HubL form tags
+- Use `{% include %}` for partials, not module tags
+- DND areas required for `{% module %}` in page templates
+- Module paths in DND: `path="modules/module-name"` not `path="modules/module-name.module"`
+- Always add `loading="lazy"` to images
+- Use `srcset` for responsive images
+
+## JSON Format Rules (fields.json)
+- Use snake_case for field names: `field_name` not `fieldName`
+- Required fields: "name", "label", "type", "default" (always include default)
+- Group fields: Use "occurrence" with "min", "max", "default"
+- Groups can have: "expanded": true, "tab": "CONTENT"|"STYLE"|"ADVANCED"
+- Color defaults: `{ "color": "#HEX", "opacity": 100 }`
+- Image defaults: `{ "src": "", "alt": "", "size_type": "auto", "width": null, "height": null }`
+- **Link fields**: Use type "link" with this default structure. In HubL access `module.field.url.href`, `module.field.open_in_new_tab`, `module.field.no_follow`.
+  ```json
+  {
+    "name": "link",
+    "label": "Link",
+    "type": "link",
+    "default": {
+      "url": {
+        "href": "",
+        "type": "EXTERNAL"
+      },
+      "open_in_new_tab": false,
+      "no_follow": false
+    }
+  }
+  ```
+- Number fields: Use "min", "max", "step" properties
+- Choice fields: Use "display": "select" for dropdowns, "multiple": true for multi-select
+- Field visibility: Use "visibility" with "controlling_field_path", "controlling_value_regex", "operator": "EQUAL"|"NOT_EQUAL"
+- HubDB: Use type "hubdbtable" or "cms_hubdb_table"
+- Add: "placeholder", "help_text", "display_width" for better UX
+
+## Menu Syntax
+- Load: `{% set menu_obj = menu("slug") %}`
+- Check: `{% if menu_obj and menu_obj.children %}`
+- Loop: `{% for item in menu_obj.children %}`
+- Access: `{{ item.label }}`, `{{ item.url }}`, `{{ item.linkTarget }}`, `{{ item.activeNode }}`, `{{ item.activeBranch }}`
+- Menu node vars (no guid): label, url, pageId, contentGroupId, parentNode, children, activeBranch, activeNode, level, pageTitle, slug, linkTarget. Match mega menu config by item.label (exact or case-insensitive).
+- Submenus: Check `{% if item.children %}` before looping children
+
+## Global Variables - Essential
+- `{{ year }}` - Current year (integer)
+- `{{ hub_id }}` - Hub account ID
+- `{{ hub.region }}` - Hub region (default 'na1')
+- `{{ hub.db_enabled }}` - Check HubDB status
+- `{{ brand_settings.primaryLogo.src }}` - Brand logo
+- `{{ brand_settings.colors.primary }}` - Primary brand color
+- `{{ brand_settings.bodyFont.font }}` - Brand font
+- `{{ site_settings.company_name }}` - Site settings
+- `{{ page_meta.html_title }}` - Page metadata
+- `{{ page_meta.canonical_url }}` - Canonical URL
+- `{{ content.absolute_url }}` - Full page URL
+- `{{ content.publish_date }}` - Page publish date
+- `{{ content.id }}` - Content ID (NOT content_id)
+- `{{ theme.accentColor1.hex }}` - Theme accent color
+- `{{ theme.primaryColor.hex }}` - Theme primary color
+- `{{ request.path }}` - Current URL path
+- `{{ request.full_url }}` - Full URL
+- `{{ request.query_dict }}` - Query parameters
+- `{{ builtin_body_classes }}` - Built-in body classes
+- `{{ html_lang }}` - HTML language
+- `{{ html_lang_dir }}` - Text direction
+
+## Responsive Design Rules
+- Use Tailwind CSS classes: `sm:`, `md:`, `lg:`, `xl:`, `2xl:`
+- Mobile-first: Base styles, then `sm:`, `md:`, `lg:`, `xl:`
+- Combine with custom CSS in `{% require_css %}` blocks
+- Minimize inline styles - use CSS classes with CSS variables
+- Ensure 100% responsive for all screen sizes
+- Use `srcset` for responsive images
+- Breakpoints: `sm:640px`, `md:768px`, `lg:1024px`, `xl:1280px`, `2xl:1536px`
+
+## Common Patterns & Best Practices
+- Always check if field exists: `{% if module.field and module.field != '' %}`
+- Use defaults with filters: `{{ module.field|default('fallback')|escape }}`
+- Color styling: `style="color: {{ module.text_color.color }}; opacity: {{ module.text_color.opacity / 100 }};"`
+- Menu rendering: Check `.children` exists before looping
+- Nested groups: `module.content.field` or `module.style.settings.option`
+- HubDB: Check `records|length > 0` before looping
+- Module IDs: Use `name ~ '_' ~ content.id` for unique element IDs
+- String slugs: `item_name|lower|replace(' ', '-')|regex_replace('[^a-z0-9-]', '')|slice(0, 50)`
+- Array building: `{% set arr = [] %}` then `{% do arr.append(value) %}` then `{{ arr|join(', ') }}`
+- Preview mode detection: `{% set is_preview = request.path is containing '/_hcms/preview/' %}`
+- Image srcset: `{{ module.image.src|replace('/hubfs/', '/hub/') }}?width=400 400w, {{ module.image.src|replace('/hubfs/', '/hub/') }}?width=800 800w`
+- Email obfuscation: `{{ email|escape|replace('@', '[at]') }}` or use HubSpot forms
+
+## Performance Optimization
+- CSS loading: In `{% require_css %}` blocks at top
+- JavaScript loading: In `{% require_js %}` blocks at bottom with `defer`
+- Image lazy loading: Always add `loading="lazy"`
+- Asset URLs: Use `{{ get_asset_url('path/to/file.css') }}`
+- CSS media queries: Use `media="print" onload="this.media='all'"` for async loading
+
+## Error Prevention Checklist
+- [ ] No `{% module %}` tags in custom modules
+- [ ] Forms use JavaScript API only (`hbspt.forms.create()`)
+- [ ] Module ID uses `content.id` not `content_id`
+- [ ] Color opacity handled (`/ 100`)
+- [ ] Module paths don't include `.module` extension
+- [ ] All optional fields have `|default()` filters
+- [ ] Images have `loading="lazy"` and alt text
+- [ ] Menus check `menu_obj.children` exists
+- [ ] HubDB checks `records|length > 0`
+- [ ] CSS in `{% require_css %}` blocks
+- [ ] JS in `{% require_js %}` blocks with `defer`
+- [ ] Responsive design tested on all screen sizes
+- [ ] Accessibility: ARIA labels, alt text, semantic HTML
+- [ ] Field names in snake_case in fields.json
+
+## Testing Your Agent
+Test with these prompts to verify rules are followed:
+
+1. **Module Creation Test:**

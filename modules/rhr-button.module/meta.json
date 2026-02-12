@@ -1,0 +1,11 @@
+{
+  "label": "RHR Button",
+  "is_available_for_new_content": true,
+  "global": false,
+  "host_template_types": ["PAGE", "BLOG_POST", "BLOG_LISTING"],
+  "content_types": ["SITE_PAGE", "BLOG_POST", "LANDING_PAGE"],
+  "categories": ["FUNCTIONALITY"],
+  "icon": "streamline-regular/01-interface-essential/cursor/cursor.svg",
+  "responsive_columns": 12,
+  "max_columns": 12
+}

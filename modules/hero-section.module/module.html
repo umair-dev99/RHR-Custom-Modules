@@ -1,0 +1,231 @@
+<!--
+    templateType: module
+    label: RHR Hero Section (Tailwind)
+-->
+{{ require_css("https://cdn.tailwindcss.com") }}
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+
+{% require_css %}
+<style>
+    /* Figma-accurate dual gradient overlay - keep this CSS */
+    .figma-gradient-overlay {
+        background: 
+            linear-gradient(
+                270deg, 
+                rgba(0, 0, 0, 0) 20.31%, 
+                rgba(0, 0, 0, 0.455) 60.15%, 
+                rgba(0, 0, 0, 0.91) 100%
+            ),
+            linear-gradient(
+                180deg, 
+                rgba(0, 0, 0, 0) 52.79%, 
+                rgba(0, 0, 0, 0.425) 76.39%, 
+                rgba(0, 0, 0, 0.85) 100%
+            );
+        background-blend-mode: normal, multiply, normal;
+        mix-blend-mode: normal;
+    }
+    
+    /* Custom fonts for Figma design */
+    .font-untitled-serif {
+        font-family: 'Untitled Serif', serif;
+        font-style: normal;
+        font-weight: 400;
+    }
+    
+    .font-untitled-sans {
+        font-family: 'Untitled Sans', sans-serif;
+        font-style: normal;
+    }
+</style>
+{% end_require_css %}
+
+{% set bg_image = module.hero_background_group.background_image.src %}
+{% set btn_href = module.hero_content_group.button_link.url.href if module.hero_content_group.button_link and module.hero_content_group.button_link.url else '#' %}
+{% set btn_text = module.hero_content_group.button_text|trim|default('Donec at eros') %}
+
+<!-- Main Container -->
+<div class="relative w-full h-[51.39vw] min-h-[400px] max-h-[740px] overflow-hidden bg-black">
+    
+    <!-- Background Image -->
+    {% if bg_image %}
+    <img src="{{ bg_image }}" alt="" class="absolute inset-0 w-full h-full object-cover z-0">
+    {% endif %}
+    
+    <!-- Dual Gradient Overlay -->
+    <div class="absolute inset-0 z-10 figma-gradient-overlay"></div>
+    
+    <!-- Main Content Area -->
+    <div class="absolute left-[3.33%] top-[17.01%] w-[46.39%] max-w-[668px] z-20 flex flex-col gap-10">
+        <!-- Heading & Description -->
+        <div class="flex flex-col gap-6">
+            <h1 class="font-untitled-serif font-medium text-white text-4xl md:text-5xl lg:text-[56px] leading-none tracking-tight">
+                {{ module.hero_content_group.main_heading }}
+            </h1>
+            <div class="font-untitled-sans font-normal text-white/80 text-base md:text-lg lg:text-xl leading-relaxed w-[88.62%]">
+                {{ module.hero_content_group.description_text|striptags|trim }}
+            </div>
+        </div>
+        
+        <!-- Button -->
+        {% if btn_href %}
+        <a href="{{ btn_href }}"
+           class="rhr-button-container inline-flex flex-row items-center justify-start gap-3 p-0 no-underline transition-all duration-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+           style="width: 164px; height: 48px;"
+           {% if module.hero_content_group.button_link and module.hero_content_group.button_link.open_in_new_tab %}target="_blank" rel="noopener noreferrer{% if module.hero_content_group.button_link.no_follow %} nofollow{% endif %}"{% elif module.hero_content_group.button_link and module.hero_content_group.button_link.no_follow %}rel="nofollow"{% endif %}
+        >
+            <div class="rhr-circle-container flex items-center justify-center flex-shrink-0 rounded-full" style="width: 48px; height: 48px; background-color: #FF463A; transform: rotate(180deg);">
+                <svg class="w-2 h-3.5" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform: rotate(360deg);">
+                    <path d="M7 1L1 7L7 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            
+            <span class="rhr-button-text text-white font-medium text-center"
+                  style="width: 104px; height: 16px; font-size: 16px; line-height: 100%; letter-spacing: -0.18px;">
+                {{ btn_text }}
+            </span>
+        </a>
+        {% endif %}
+    </div>
+    
+    <!-- Carousel Items - TAILWIND SOLUTION -->
+    {% if module.carousel_items %}
+    <div class="absolute left-10 right-10 bottom-10 z-30">
+        <div class="flex flex-wrap justify-start gap-6 lg:gap-0 lg:justify-between">
+            {% for item in module.carousel_items %}
+            <div class="flex flex-col items-start px-3 gap-2 opacity-70 border-l border-white flex-shrink-0 
+                       w-full 
+                       sm:w-[calc(50%-12px)] 
+                       md:w-[calc(33.333%-16px)] 
+                       lg:w-80">
+                <div class="flex flex-row items-center gap-4 w-full">
+                    <div class="font-untitled-serif text-white flex items-center text-3xl sm:text-4xl lg:text-5xl leading-none tracking-tight">
+                        {{ item.item_number|default("0" ~ (loop.index)) }}
+                    </div>
+                    <div class="font-untitled-sans text-white text-sm sm:text-base lg:text-lg leading-tight tracking-tight flex-1 min-w-0">
+                        <span class="truncate block">{{ item.item_text }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Contact Button -->
+    <button class="absolute right-12 z-40 w-15 h-15 bg-white/60 rounded-full flex items-center justify-center shadow-[2px_2px_0px_rgba(0,0,0,0.1)] hover:bg-white/70 transition-all"
+            style="top: calc(100% - 240px);"
+            aria-label="Get in touch">
+        <span class="material-symbols-outlined text-[#432C17] text-2xl">mail</span>
+    </button>
+</div>
+
+{% require_css %}
+<style>
+    /* Button responsive styles */
+    @media (max-width: 767px) {
+        .rhr-button-container {
+            width: 100% !important;
+            max-width: 164px;
+            height: auto !important;
+            min-height: 48px;
+        }
+        
+        .rhr-circle-container {
+            width: 40px !important;
+            height: 40px !important;
+        }
+        
+        .rhr-button-text {
+            font-size: 14px !important;
+            width: auto !important;
+            height: auto !important;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .rhr-button-container {
+            max-width: 140px;
+            min-height: 44px;
+        }
+        
+        .rhr-circle-container {
+            width: 36px !important;
+            height: 36px !important;
+        }
+    }
+    
+    /* Container responsive adjustments */
+    @media (max-width: 1024px) {
+        .relative.w-full {
+            height: 60vw !important;
+            min-height: 350px !important;
+        }
+        
+        .absolute.left-\[3\.33\%\] {
+            width: 60% !important;
+            left: 5% !important;
+            top: 15% !important;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .relative.w-full {
+            height: 70vw !important;
+            min-height: 300px !important;
+        }
+        
+        .absolute.left-\[3\.33\%\] {
+            width: 85% !important;
+            left: 7.5% !important;
+            top: 10% !important;
+        }
+        
+        .absolute.left-10.right-10 {
+            left: 20px !important;
+            right: 20px !important;
+            bottom: 30px !important;
+        }
+        
+        button.absolute.right-12 {
+            width: 50px !important;
+            height: 50px !important;
+            right: 20px !important;
+            bottom: 190px !important;
+            top: auto !important;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .relative.w-full {
+            height: 85vw !important;
+        }
+        
+        .absolute.left-\[3\.33\%\] {
+            width: 90% !important;
+        }
+        
+        .absolute.left-10.right-10 {
+            left: 15px !important;
+            right: 15px !important;
+            bottom: 20px !important;
+        }
+    }
+</style>
+{% end_require_css %}
+
+{% require_js %}
+<script>
+    // Simple contact button interaction
+    document.addEventListener('DOMContentLoaded', function() {
+        const contactBtn = document.querySelector('button[aria-label="Get in touch"]');
+        if (contactBtn) {
+            contactBtn.addEventListener('click', function() {
+                // Add your contact logic here
+                console.log('Contact button clicked');
+            });
+        }
+    });
+</script>
+{% end_require_js %}

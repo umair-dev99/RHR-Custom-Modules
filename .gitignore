@@ -1,0 +1,33 @@
+node_modules/
+src/
+package.json
+package-lock.json
+postcss.config.js
+tailwind.config.js
+.vscode/
+dist/
+# HubSpot config file
+hubspot.config.yml
+styles.css
+
+.local/
+.hubspot-cache/
+.hubspot-cos/
+__generated__/
+
+# Operating System
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE/Editor
+.vscode/
+.idea/
+.env
+.env.local
+
+# Logs
+*.log
+*.tmp

@@ -1,0 +1,94 @@
+<!--
+  templateType: page
+  label: Base Template
+  isAvailableForNewContent: false
+-->
+<!doctype html>
+<html lang="{{ html_lang }}" {{ html_lang_dir }}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ page_meta.html_title }}</title>
+    <meta name="description" content="{{ page_meta.meta_description }}" />
+
+    {% if brand_settings.favicon.src %}
+    <link rel="shortcut icon" href="{{ brand_settings.favicon.src }}" />
+    {% endif %}
+    {% if brand_settings.primaryFont %}
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family={{ brand_settings.primaryFont.font|urlencode }}&display=swap" rel="stylesheet">
+      {% endif %}
+      
+      {% if brand_settings.bodyFont and brand_settings.bodyFont.font != brand_settings.primaryFont.font %}
+      <link href="https://fonts.googleapis.com/css2?family={{ brand_settings.bodyFont.font|urlencode }}&display=swap" rel="stylesheet">
+      {% endif %}
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Optional: Custom Tailwind configuration -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#FF463A',
+              secondary: '#392F2E',
+              text: '#333333',
+              heading: '#1a1a1a',
+              link: '#FF463A',
+              linkhover: '#D6372C',
+              background: '#ffffff',
+              umber: '#392F2E'
+            },
+            fontFamily: {
+              // Default fonts - will be overridden by brand settings in main.css
+              text: ['"Equitan Sans"', 'system-ui', 'sans-serif'],
+              heading: ['"Baskerville No 1 SB"', 'serif']
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- Custom CSS with HubSpot brand settings -->
+    {{ require_css(get_asset_url("../../css/main.css")) }}
+    
+    {{ standard_header_includes }}
+  </head>
+
+  <body class="{{ builtin_body_classes }}">
+    {# ========== GLOBAL HEADER MODULE (DND) ========== #}
+{% dnd_area "header_area" label="Header" %}
+  {% dnd_section %}
+    {% dnd_column width=12 %}
+      {% dnd_row %}
+        {% dnd_module path="../../modules/header.module" label="RHR Header" %}
+        {% end_dnd_module %}
+      {% end_dnd_row %}
+    {% end_dnd_column %}
+  {% end_dnd_section %}
+{% end_dnd_area %}
+
+    {# ========== MAIN PAGE CONTENT ========== #}
+    <main id="main-content" role="main">
+      {% block body %} {% endblock body %}
+    </main>
+
+    {# ========== GLOBAL FOOTER MODULE ========== #}
+    {# ========== GLOBAL FOOTER MODULE ========== #}
+{% dnd_area "footer_area" label="Footer" %}
+  {% dnd_section %}
+    {% dnd_column width=12 %}
+      {% dnd_row %}  <!-- ADD THIS ROW WRAPPER -->
+        {% dnd_module path="../../modules/footer.module" label="RHR Footer" %}
+        {% end_dnd_module %}
+      {% end_dnd_row %}  <!-- CLOSE THE ROW -->
+    {% end_dnd_column %}
+  {% end_dnd_section %}
+{% end_dnd_area %}
+    
+    {{ require_js(get_asset_url("../../js/main.js")) }}
+    {{ standard_footer_includes }}
+  </body>
+</html>
